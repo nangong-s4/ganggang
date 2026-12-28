@@ -1,692 +1,1048 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>100웨이브 타워디펜스 - 영웅·합성 통합</title>
-  <style>
-    :root {
-      --bg: #11151c;
-      --panel: #19202c;
-      --border: #2c374b;
-      --text: #e8eef8;
-      --muted: #9fb0c8;
-      --accent: #4da3ff;
-      --ok: #38c172;
-      --warn: #f59e0b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      display: grid;
-      gap: 14px;
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    button {
-      background: #253247;
-      color: var(--text);
-      border: 1px solid #3c4f6e;
-      border-radius: 7px;
-      padding: 7px 12px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-    button:hover:not(:disabled) { background: #314361; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.primary { background: var(--accent); color: #08121e; border-color: transparent; font-weight: 700; }
-    .hp-wrap {
-      margin-top: 10px;
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      height: 24px;
-      position: relative;
-    }
-    .hp-bar {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #e11d48, #f97316);
-      transition: width 0.12s linear;
-    }
-    .hp-text {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 700;
-      text-shadow: 0 1px 2px #000;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .card {
-      background: #131923;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .muted { color: var(--muted); font-size: 12px; }
-    .log {
-      max-height: 160px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      background: #0d1117;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-    }
-    canvas {
-      width: 100%;
-      height: 150px;
-      display: block;
-      background: #0b0f16;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>에테르 랜덤 디펜스 : 하드코어 10등급</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background:#090d16; color:#e2e8f0; font-family:'Noto Sans KR',sans-serif; overflow-x:hidden; user-select:none; }
+        .glass { background:rgba(15,23,42,0.92); border:1px solid rgba(148,163,184,0.18); backdrop-filter:blur(10px); }
+        canvas { display:block; width:100%; height:auto; background:#0b1120; border-radius:14px; }
+        .unit-scroll::-webkit-scrollbar { width:5px; }
+        .unit-scroll::-webkit-scrollbar-thumb { background:#334155; border-radius:999px; }
+        @keyframes pulseGold { 0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,0.5)} 50%{box-shadow:0 0 22px 4px rgba(250,204,21,0.85)} }
+        .tier-10-glow { animation:pulseGold 1.2s infinite; }
+    </style>
 </head>
-<body>
-  <div class="wrap">
-    <section class="panel">
-      <div class="row" style="justify-content: space-between;">
-        <div>
-          <strong id="wave-label">Wave 1 / 100</strong>
-          <span class="muted" id="recipe-stacks-label"> | 골드 +0G (0/3) | 공속 +0% (0/5) | 보유 유닛: 0</span>
+<body class="pb-8">
+    <header class="sticky top-0 z-30 glass border-b border-slate-700/70">
+        <div class="max-w-6xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center text-white font-black">
+                    <i class="fa-solid fa-skull-crossbones"></i>
+                </div>
+                <div>
+                    <div class="font-black text-white leading-none">에테르 RD · 하드코어</div>
+                    <div class="text-[10px] text-rose-400 mt-0.5">10s/웨이브 · 영웅 50W 만렙 · 패시브 1% 10x</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-indigo-500/40 font-bold">
+                    웨이브 <span id="ui-wave" class="text-indigo-300">1</span><span class="text-slate-500">/100</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-sky-500/40 font-bold">
+                    시간 <span id="ui-timer" class="text-sky-300">10.0</span>s
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-rose-500/40 font-bold">
+                    몬스터 <span id="ui-mob-count" class="text-rose-300">0</span><span class="text-slate-500">/45</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/40 font-bold text-emerald-300">
+                    처치 <span id="ui-kills">0</span>
+                </div>
+                <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-amber-500/40 font-bold text-amber-300">
+                    <i class="fa-solid fa-coins mr-1"></i><span id="ui-gold">120</span>G
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="btn-pause" onclick="togglePause()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs"><i class="fa-solid fa-pause mr-1"></i>일시정지</button>
+                <button id="btn-speed" onclick="toggleSpeed()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs">1x</button>
+                <button onclick="resetGame()" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-xs text-white">재시작</button>
+            </div>
         </div>
-        <div class="row">
-          <button id="btn-wave-prev">-5W</button>
-          <button id="btn-wave-next">+5W</button>
-          <button id="btn-wave-100">100W 보스</button>
-          <button id="btn-seed-mats">테스트 재료 지급</button>
-          <button id="btn-reset-save">세이브 초기화</button>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+        <section class="lg:col-span-8 space-y-3">
+            <div class="glass rounded-2xl p-2.5 relative">
+                <canvas id="gameCanvas" width="720" height="460"></canvas>
+                <div id="overlay" class="hidden absolute inset-0 bg-slate-950/92 rounded-2xl flex flex-col items-center justify-center p-4 text-center">
+                    <div id="overlay-title" class="text-2xl sm:text-3xl font-black text-rose-400 mb-1.5">게임 오버</div>
+                    <div id="overlay-desc" class="text-sm text-slate-300 mb-3"></div>
+                    <div class="w-full max-w-md text-left mb-3">
+                        <div class="text-xs font-black text-amber-300 mb-1.5 flex items-center justify-between">
+                            <span><i class="fa-solid fa-chart-bar mr-1"></i>유닛별 누적 딜표</span>
+                            <span id="dmg-total-label" class="text-slate-400 font-mono"></span>
+                        </div>
+                        <div id="dmg-board" class="unit-scroll max-h-52 overflow-y-auto space-y-1.5 text-xs bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5"></div>
+                    </div>
+                    <button onclick="resetGame()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black">다시 도전하기</button>
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="summon(1)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-slate-950 font-black text-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>1회 뽑기 (5G)
+                    </button>
+                    <button onclick="summon(10)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 active:scale-95 text-white font-black text-sm">
+                        10연 뽑기 (50G)
+                    </button>
+                    <button onclick="summon(100)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-rose-600 hover:from-fuchsia-500 hover:to-rose-500 active:scale-95 text-white font-black text-sm">
+                        100연 뽑기 (500G)
+                    </button>
+                </div>
+                <div class="text-xs text-slate-400 flex items-center gap-3 flex-wrap">
+                    <span>보유: <b id="ui-owned-count" class="text-white">0</b>/40</span>
+                    <span>총 뽑기: <b id="ui-total-pulls" class="text-amber-300">0</b>회</span>
+                    <button onclick="toggleModal('ach-modal')" class="underline text-amber-400 hover:text-amber-300">업적</button>
+                    <button onclick="toggleModal('prob-modal')" class="underline text-sky-400 hover:text-sky-300">확률표</button>
+                </div>
+            </div>
+
+            <!-- 전체 공격력 강화 -->
+            <div class="glass rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="space-y-0.5 text-xs">
+                    <div class="font-black text-white flex items-center gap-2 flex-wrap">
+                        <span><i class="fa-solid fa-fire-flame-curved text-rose-400 mr-1"></i>전체 공격력 강화</span>
+                        <span id="ui-enh-lv" class="px-2 py-0.5 rounded bg-rose-950/90 border border-rose-500/40 text-rose-300 font-mono">+0강 (1.00x)</span>
+                        <span id="ui-enh-tickets" class="px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 font-bold">무료권 0장</span>
+                        <span id="ui-enh-chance" class="text-amber-300 font-normal">성공 74% · 실패 유지 위주</span>
+                    </div>
+                    <div id="ui-enh-hint" class="text-[11px] text-slate-400">기하급수 배율(1.28^강화) · 최대 +10강 · 9→10강 5% · 등급별 광역 슬로우</div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-enhance-gold" onclick="tryEnhanceGold()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs">
+                        일반 강화 (<span id="ui-enh-cost">38</span>G)
+                    </button>
+                    <button id="btn-enhance-ticket" onclick="tryEnhanceTicket()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-black text-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                        무료권 강화 (<span id="ui-enh-ticket-btn-cnt">0</span>장)
+                    </button>
+                    <button onclick="resetEnhance()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs">
+                        0 초기화
+                    </button>
+                </div>
+            </div>
+
+            <!-- 승급 & 융합 레시피 -->
+            <div class="glass rounded-2xl p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="font-black text-white">
+                        <i class="fa-solid fa-flask-vial text-amber-400 mr-1"></i>승급 & 융합 레시피
+                        <span id="ui-fusion-status" class="text-slate-400 font-normal ml-2">골드 0/3 · 공속 0/5</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="promoteSelectedTier()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">선택 등급 3개 승급</button>
+                        <button onclick="craftFusion('gold')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-black">골드 융합 (T6극+T4광+T2CC)</button>
+                        <button onclick="craftFusion('atkSpeed')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-black">공속 융합 (T4+T5)</button>
+                    </div>
+                </div>
+                <div id="ui-promo-tier-bar" class="flex flex-wrap gap-1 text-[11px]"></div>
+            </div>
+
+            <!-- 영웅 3종 패시브 패널 -->
+            <div class="glass rounded-2xl p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="font-black text-white">
+                        <i class="fa-solid fa-crown text-yellow-400 mr-1"></i>영웅 3종 (10→50W 만렙 · 공격 시 1% 10배 전체공격)
+                    </div>
+                    <div id="ui-hero-summary" class="text-emerald-300 font-bold">장착: 없음</div>
+                </div>
+                <div id="hero-recipe-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"></div>
+            </div>
+
+            <div id="last-pull-bar" class="glass rounded-xl px-3 py-2 text-xs text-slate-300 min-h-[34px] flex items-center justify-between gap-2">
+                <span id="pull-msg">웨이브 10초 · 보스 50G · 업적 T8 지급 · 등급별 광역 슬로우</span>
+                <span id="ui-buff-status" class="text-emerald-400 font-bold shrink-0"></span>
+            </div>
+        </section>
+
+        <aside class="lg:col-span-4 glass rounded-2xl p-3 flex flex-col max-h-[780px]">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="font-black text-sm text-white">보유 유닛 & 40종 도감</h2>
+                <div class="flex gap-1 text-[10px]">
+                    <button onclick="setFilter('all')" id="flt-all" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">전체</button>
+                    <button onclick="setFilter('owned')" id="flt-owned" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">보유만</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-[10px] mb-2 text-center">
+                <div class="bg-rose-950/60 border border-rose-500/30 rounded py-0.5 text-rose-300">극딜</div>
+                <div class="bg-amber-950/60 border border-amber-500/30 rounded py-0.5 text-amber-300">광역</div>
+                <div class="bg-sky-950/60 border border-sky-500/30 rounded py-0.5 text-sky-300">슬로우·스턴</div>
+                <div class="bg-emerald-950/60 border border-emerald-500/30 rounded py-0.5 text-emerald-300">방깎·버프</div>
+            </div>
+            <div id="unit-list" class="unit-scroll flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+        </aside>
+    </main>
+
+    <div id="prob-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="toggleModal('prob-modal')">
+        <div class="glass rounded-2xl p-4 w-full max-w-sm" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-black text-white">10등급 고정 뽑기 확률표</h3>
+                <button onclick="toggleModal('prob-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="prob-table" class="space-y-1 text-xs"></div>
         </div>
-      </div>
+    </div>
 
-      <div class="hp-wrap">
-        <div class="hp-bar" id="boss-hp-bar"></div>
-        <div class="hp-text" id="boss-hp-text">보스 HP: 429,000,000 / 429,000,000</div>
-      </div>
+    <div id="ach-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onclick="toggleModal('ach-modal')">
+        <div class="glass rounded-2xl p-4 w-full max-w-md" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="font-black text-white"><i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i>처치 업적 (골드 & T1~T8 지급)</h3>
+                <button onclick="toggleModal('ach-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="ach-list" class="space-y-1.5 text-xs max-h-[65vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
 
-      <div class="row" style="margin-top: 10px;">
-        <button class="primary" id="btn-attack-1">공격 1회</button>
-        <button id="btn-attack-100">공격 100회 (1% 패시브 테스트)</button>
-        <button id="btn-craft-gold">골드 융합 (T6딜+T4광+T2슬)</button>
-        <button id="btn-craft-spd">공속 융합 (T4+T5)</button>
-        <button id="btn-promote-test">3개 승급 테스트 (T3×3)</button>
-      </div>
-    </section>
+    <script>
+        const START_GOLD = 120;
+        const PULL_COST = 5;
+        const WAVE_DURATION = 10.0;
+        const MAX_WAVE = 100;
+        const MAX_MOBS = 45;
+        const MAX_ENHANCE = 10;
+        const ENH_SUCCESS_RATES = [74, 65, 55, 45, 36, 26, 19, 13, 9, 5];
 
-    <section class="panel">
-      <canvas id="fx-canvas" width="940" height="150"></canvas>
-      <div id="hero-status" class="muted" style="margin-top: 8px;"></div>
-      <div id="hero-recipe-list" class="grid-3"></div>
-    </section>
-
-    <section class="panel">
-      <div class="muted" style="margin-bottom: 6px;">전투·합성 로그</div>
-      <div id="hero-log" class="log"></div>
-    </section>
-  </div>
-
-  <script>
-    (() => {
-      const STORAGE_KEY = 'td_100wave_progression_v2';
-      const ROLES = ['dps', 'aoe', 'slow', 'tank', 'support'];
-
-      const CONFIG = {
-        maxUpgradeLevel: 10,
-        upgradeMultiplierAtMax: 7,
-        t10BaseAtk: 75000,
-        boss100Hp: 429000000,
-
-        promote: {
-          maxTier: 10,
-          requiredCount: 3,
-          retainOnFail: 1,
-          perUnitUpgradeReset: false,
-          successRateByTier: {
-            1: 0.9, 2: 0.85, 3: 0.8, 4: 0.72, 5: 0.62,
-            6: 0.5, 7: 0.38, 8: 0.26, 9: 0.16,
-          },
-        },
-
-        recipes: {
-          gold: {
-            id: 'gold',
-            name: '골드 융합',
-            ingredients: [
-              { tier: 6, role: 'dps' },
-              { tier: 4, role: 'aoe' },
-              { tier: 2, role: 'slow' },
-            ],
-            maxStacks: 3,
-            bonusPerStack: 1,
-          },
-          atkSpeed: {
-            id: 'atkSpeed',
-            name: '공속 융합',
-            ingredients: [
-              { tier: 4, role: 'any' },
-              { tier: 5, role: 'any' },
-            ],
-            maxStacks: 5,
-            bonusPerStack: 0.1,
-          },
-        },
-
-        hero: {
-          unlockWave: 10,
-          maxWave: 50,
-          passiveProcChance: 0.01,
-          passiveProcMultiplier: 10,
-          baseSpecs: {
-            hero1_amp: {
-              id: 'hero1_amp',
-              name: '영웅 1 (증폭·광역)',
-              tiers: [3, 4, 5],
-              startTier: 3,
-              endT10Multiplier: 1.0,
-              passive: { type: 'damageAmp', min: 1.0, max: 2.0 },
-            },
-            hero2_crit: {
-              id: 'hero2_crit',
-              name: '영웅 2 (크리·광역)',
-              tiers: [4, 5, 6],
-              startTier: 3,
-              endT10Multiplier: 1.0,
-              passive: { type: 'critChance', min: 0.2, max: 0.5 },
-            },
-            hero3_bossAoe: {
-              id: 'hero3_bossAoe',
-              name: '영웅 3 (광역 보스)',
-              tiers: [5, 6, 7],
-              startTier: 6,
-              endT10Multiplier: 2.0,
-              passive: null,
-            },
-          },
-        },
-      };
-
-      function shuffle(arr, rng = Math.random) {
-        const copy = arr.slice();
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(rng() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
-        }
-        return copy;
-      }
-
-      function generateNonOverlappingHeroRecipes(rng = Math.random) {
-        const heroIds = ['hero1_amp', 'hero2_crit', 'hero3_bossAoe'];
-        const pool = shuffle(ROLES, rng);
-        const recipes = {};
-
-        heroIds.forEach((id, idx) => {
-          const spec = CONFIG.hero.baseSpecs[id];
-          const assignedRoles = shuffle(ROLES, rng).slice(0, spec.tiers.length);
-          assignedRoles[0] = pool[idx % pool.length];
-          recipes[id] = spec.tiers.map((tier, i) => ({
-            tier,
-            role: assignedRoles[i],
-          }));
-        });
-
-        return recipes;
-      }
-
-      function createDefaultState() {
-        return {
-          wave: 1,
-          goldBonusPerKill: 0,
-          recipeStacks: { gold: 0, atkSpeed: 0 },
-          heroRecipes: generateNonOverlappingHeroRecipes(),
-          unlockedHeroes: {
-            hero1_amp: false,
-            hero2_crit: false,
-            hero3_bossAoe: false,
-          },
-          equippedHero: null,
-          units: [],
+        const CC_SLOW_TARGETS = {
+            1: 3, 2: 4, 3: 6, 4: 8, 5: 11,
+            6: 14, 7: 18, 8: 23, 9: 30, 10: 45
         };
-      }
 
-      function clampStack(val, max) {
-        return Math.max(0, Math.min(max, Number(val) || 0));
-      }
-
-      function normalizeHeroRecipes(rawRecipes) {
-        const fallback = generateNonOverlappingHeroRecipes();
-        const out = {};
-        for (const id of Object.keys(CONFIG.hero.baseSpecs)) {
-          const tiers = CONFIG.hero.baseSpecs[id].tiers;
-          const candidate = Array.isArray(rawRecipes?.[id]) ? rawRecipes[id] : null;
-          if (candidate && candidate.length === tiers.length) {
-            out[id] = candidate.map((item, i) => ({
-              tier: tiers[i],
-              role: ROLES.includes(item?.role) ? item.role : fallback[id][i].role,
-            }));
-          } else {
-            out[id] = fallback[id];
-          }
-        }
-        return out;
-      }
-
-      function loadState() {
-        const base = createDefaultState();
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return base;
-          const parsed = JSON.parse(raw);
-          return {
-            ...base,
-            ...parsed,
-            wave: Math.max(1, Math.min(100, Number(parsed.wave) || 1)),
-            recipeStacks: {
-              gold: clampStack(parsed.recipeStacks?.gold, CONFIG.recipes.gold.maxStacks),
-              atkSpeed: clampStack(parsed.recipeStacks?.atkSpeed, CONFIG.recipes.atkSpeed.maxStacks),
-            },
-            heroRecipes: normalizeHeroRecipes(parsed.heroRecipes),
-            unlockedHeroes: {
-              hero1_amp: Boolean(parsed.unlockedHeroes?.hero1_amp),
-              hero2_crit: Boolean(parsed.unlockedHeroes?.hero2_crit),
-              hero3_bossAoe: Boolean(parsed.unlockedHeroes?.hero3_bossAoe),
-            },
-            equippedHero: CONFIG.hero.baseSpecs[parsed.equippedHero] ? parsed.equippedHero : null,
-            units: Array.isArray(parsed.units) ? parsed.units : [],
-          };
-        } catch {
-          return base;
-        }
-      }
-
-      function saveState(state) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch {}
-      }
-
-      function getUnitRole(unit) {
-        return unit?.role ?? unit?.type ?? unit?.job ?? 'any';
-      }
-
-      function pickIngredientIds(units, requirements) {
-        const used = new Set();
-        const chosen = [];
-        for (const req of requirements) {
-          const match = units.find((u) => {
-            if (used.has(u.id)) return false;
-            if (Number(u.tier) !== Number(req.tier)) return false;
-            if (!req.role || req.role === 'any') return true;
-            return getUnitRole(u) === req.role;
-          });
-          if (!match) return null;
-          used.add(match.id);
-          chosen.push(match.id);
-        }
-        return chosen;
-      }
-
-      function promoteThreeUnits(state, unitIds, rng = Math.random) {
-        if (!Array.isArray(unitIds) || unitIds.length !== CONFIG.promote.requiredCount) {
-          return { ok: false, reason: 'INVALID_COUNT' };
-        }
-        const picked = state.units.filter((u) => unitIds.includes(u.id));
-        if (picked.length !== 3) return { ok: false, reason: 'MISSING_UNIT' };
-
-        const tier = Number(picked[0].tier);
-        if (!picked.every((u) => Number(u.tier) === tier)) return { ok: false, reason: 'TIER_MISMATCH' };
-        if (tier >= CONFIG.promote.maxTier) return { ok: false, reason: 'MAX_TIER' };
-
-        const rate = CONFIG.promote.successRateByTier[tier] ?? 0.2;
-        const success = rng() < rate;
-
-        state.units = state.units.filter((u) => !unitIds.includes(u.id));
-        const unitObj = {
-          id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          tier: success ? tier + 1 : tier,
-          role: getUnitRole(picked[0]),
-          upgradeLv: CONFIG.promote.perUnitUpgradeReset ? 0 : (picked[0].upgradeLv || 0),
+        const CC_SLOW_BY_TIER = {
+            1: 0.14, 2: 0.19, 3: 0.25, 4: 0.31, 5: 0.38,
+            6: 0.45, 7: 0.53, 8: 0.62, 9: 0.70, 10: 0.80
         };
-        state.units.push(unitObj);
-        saveState(state);
-        return { ok: true, success, resultUnits: [unitObj] };
-      }
 
-      function craftRecipe(state, recipeKey) {
-        const recipe = CONFIG.recipes[recipeKey];
-        if (!recipe) return { ok: false, reason: 'UNKNOWN_RECIPE' };
-        const cur = state.recipeStacks[recipeKey] || 0;
-        if (cur >= recipe.maxStacks) return { ok: false, reason: 'MAX_STACK' };
+        const ACHIEVEMENTS = [
+            { id:'k50',    kills:50,   reward:30,  unitId:'t1_cc',      enhTickets:1, title:'첫 사냥꾼' },
+            { id:'k150',   kills:150,  reward:50,  unitId:'t2_aoe',     enhTickets:1, title:'전선 수비대' },
+            { id:'k300',   kills:300,  reward:80,  unitId:'t3_cc',      enhTickets:1, title:'학살의 서막' },
+            { id:'k500',   kills:500,  reward:120, unitId:'t4_aoe',     enhTickets:1, title:'백전노장' },
+            { id:'k800',   kills:800,  reward:180, unitId:'t5_cc',      enhTickets:2, title:'피의 소용돌이' },
+            { id:'k1200',  kills:1200, reward:250, unitId:'t6_support', enhTickets:2, title:'전장의 지배자' },
+            { id:'k1800',  kills:1800, reward:350, unitId:'t7_single',  enhTickets:2, title:'무한의 분쇄기' },
+            { id:'k3000',  kills:3000, reward:600, unitId:'t8_single',  enhTickets:3, title:'태초의 집행자' }
+        ];
 
-        const ids = pickIngredientIds(state.units, recipe.ingredients);
-        if (!ids) return { ok: false, reason: 'INSUFFICIENT_MATERIALS' };
+        const TIERS = [
+            { tier:1,  name:'일반', prob:54.00, color:'#94a3b8', dmg:7 },
+            { tier:2,  name:'고급', prob:26.50, color:'#4ade80', dmg:15 },
+            { tier:3,  name:'희귀', prob:12.00, color:'#38bdf8', dmg:32 },
+            { tier:4,  name:'영웅', prob:4.80,  color:'#c084fc', dmg:70 },
+            { tier:5,  name:'전설', prob:1.70,  color:'#fbbf24', dmg:160 },
+            { tier:6,  name:'신화', prob:0.62,  color:'#fb7185', dmg:390 },
+            { tier:7,  name:'초월', prob:0.24,  color:'#2dd4bf', dmg:1150 },
+            { tier:8,  name:'태초', prob:0.10,  color:'#f97316', dmg:4400 },
+            { tier:9,  name:'우주', prob:0.03,  color:'#818cf8', dmg:16500 },
+            { tier:10, name:'절대', prob:0.01,  color:'#facc15', dmg:75000 }
+        ];
 
-        const set = new Set(ids);
-        state.units = state.units.filter((u) => !set.has(u.id));
-        state.recipeStacks[recipeKey] = cur + 1;
-        state.goldBonusPerKill = state.recipeStacks.gold * CONFIG.recipes.gold.bonusPerStack;
-        saveState(state);
-        return { ok: true, stack: state.recipeStacks[recipeKey] };
-      }
+        const ROLE_DEFS = [
+            { key:'single',  label:'극딜',        icon:'⚔', rate:1.30, range:240, aspd:1.05 },
+            { key:'aoe',     label:'광역',        icon:'💥', rate:0.70, range:200, aspd:0.80 },
+            { key:'cc',      label:'슬로우·스턴', icon:'❄', rate:0.48, range:215, aspd:0.90 },
+            { key:'support', label:'방깎·버프',   icon:'🛡', rate:0.45, range:220, aspd:0.78 }
+        ];
 
-      function craftHero(state, heroKey) {
-        const spec = CONFIG.hero.baseSpecs[heroKey];
-        if (!spec) return { ok: false, reason: 'UNKNOWN_HERO' };
-        if (state.unlockedHeroes[heroKey]) return { ok: false, reason: 'ALREADY_UNLOCKED' };
-
-        const reqs = state.heroRecipes[heroKey] || spec.tiers.map((tier) => ({ tier, role: 'any' }));
-        const ids = pickIngredientIds(state.units, reqs);
-        if (!ids) return { ok: false, reason: 'INSUFFICIENT_MATERIALS' };
-
-        const set = new Set(ids);
-        state.units = state.units.filter((u) => !set.has(u.id));
-        state.unlockedHeroes[heroKey] = true;
-        if (!state.equippedHero) state.equippedHero = heroKey;
-        saveState(state);
-        return { ok: true, equippedHero: state.equippedHero };
-      }
-
-      function equipHero(state, heroKey) {
-        if (heroKey !== null && !state.unlockedHeroes[heroKey]) {
-          return { ok: false, reason: 'HERO_NOT_UNLOCKED' };
-        }
-        state.equippedHero = heroKey;
-        saveState(state);
-        return { ok: true, equippedHero: state.equippedHero };
-      }
-
-      function getHeroGrowth(wave) {
-        const { unlockWave, maxWave } = CONFIG.hero;
-        if (wave < unlockWave) return 0;
-        const p = Math.max(0, Math.min(1, (wave - unlockWave) / (maxWave - unlockWave)));
-        return Math.pow(p, 1.15);
-      }
-
-      function getHeroBuffs(state) {
-        const heroId = state.equippedHero;
-        const spec = heroId ? CONFIG.hero.baseSpecs[heroId] : null;
-        const growth = getHeroGrowth(state.wave);
-
-        let damageAmp = 1.0;
-        let critAura = 0.0;
-        if (spec?.passive) {
-          if (spec.passive.type === 'damageAmp') {
-            damageAmp = spec.passive.min + (spec.passive.max - spec.passive.min) * growth;
-          } else if (spec.passive.type === 'critChance') {
-            critAura = spec.passive.min + (spec.passive.max - spec.passive.min) * growth;
-          }
-        }
-
-        return {
-          equippedHero: heroId,
-          growth,
-          damageAmp,
-          critAura,
-          atkSpeedBonus: (state.recipeStacks.atkSpeed || 0) * CONFIG.recipes.atkSpeed.bonusPerStack,
-          goldBonusPerKill: (state.recipeStacks.gold || 0) * CONFIG.recipes.gold.bonusPerStack,
-          passiveProcChance: CONFIG.hero.passiveProcChance,
-          passiveProcMultiplier: CONFIG.hero.passiveProcMultiplier,
+        const UNIT_NAMES = {
+            1:  ['병사','폭탄병','얼음궁수','나팔수'],
+            2:  ['강철검사','화염투척수','서리창병','전투사제'],
+            3:  ['암살자','유탄포수','빙결술사','지휘관'],
+            4:  ['광전사','용암마도사','설원기사','군악대장'],
+            5:  ['성기사','메테오현자','절대영도','룬각인사'],
+            6:  ['용기사','지옥불군주','시간감시자','대현자'],
+            7:  ['차원의검','별똥별술사','공허빙결사','성좌수호자'],
+            8:  ['태초파괴자','초신성화염','영겁의얼음','신격지휘관'],
+            9:  ['은하절단자','블랙홀마신','시공정지자','우주의율법'],
+            10: ['절대신·카인','종말·이그니스','영원·글라시아','창세·아우레아']
         };
-      }
 
-      function rollHeroPassiveAoe(state, tierAtkMap, rng = Math.random) {
-        const heroId = state.equippedHero;
-        if (!heroId || !state.unlockedHeroes[heroId]) return { triggered: false, damage: 0 };
-        if (rng() >= CONFIG.hero.passiveProcChance) return { triggered: false, damage: 0 };
-
-        const spec = CONFIG.hero.baseSpecs[heroId];
-        const buffs = getHeroBuffs(state);
-        const startAtk = tierAtkMap?.[spec.startTier] ?? CONFIG.t10BaseAtk;
-        const endAtk = CONFIG.t10BaseAtk * spec.endT10Multiplier;
-        const baseAoe = startAtk + (endAtk - startAtk) * buffs.growth;
-        const totalAoe = baseAoe * CONFIG.hero.passiveProcMultiplier * buffs.damageAmp;
-
-        return { triggered: true, heroId, damage: Math.round(totalAoe) };
-      }
-
-      window.TD_PROGRESSION_SYSTEM = {
-        CONFIG, createDefaultState, loadState, saveState, getUnitRole,
-        promoteThreeUnits, craftRecipe, craftHero, equipHero, getHeroGrowth,
-        getHeroBuffs, rollHeroPassiveAoe,
-      };
-    })();
-
-    // --- UI & 전투 연동 ---
-    const prog = window.TD_PROGRESSION_SYSTEM;
-    let state = prog.loadState();
-
-    const TIER_ATK_MAP = {
-      1: 120, 2: 320, 3: 850, 4: 2200, 5: 5800,
-      6: 14500, 7: 31000, 8: 48000, 9: 62000, 10: 75000,
-    };
-
-    const ROLE_LABEL = {
-      dps: '극딜', aoe: '광역', slow: '슬로우', tank: '탱커', support: '서포트', any: '아무 역할',
-    };
-
-    const enemies = [{ id: 'boss_100', name: '100단 보스', hp: prog.CONFIG.boss100Hp, maxHp: prog.CONFIG.boss100Hp }];
-    let flashAlpha = 0;
-    let flashColor = '77, 163, 255';
-
-    const canvas = document.getElementById('fx-canvas');
-    const ctx = canvas.getContext('2d');
-
-    function pushLog(msg) {
-      const logEl = document.getElementById('hero-log');
-      const line = document.createElement('div');
-      line.textContent = `[W${state.wave}] ${msg}`;
-      logEl.prepend(line);
-      while (logEl.children.length > 40) logEl.lastElementChild.remove();
-    }
-
-    function triggerScreenFlash(heroId) {
-      flashAlpha = 0.65;
-      flashColor = heroId === 'hero3_bossAoe' ? '251, 146, 60' : '77, 163, 255';
-    }
-
-    function applyDamageToEnemy(enemy, dmg, meta = {}) {
-      enemy.hp = Math.max(0, enemy.hp - dmg);
-      if (enemy.hp === 0 && !meta.loggedKill) {
-        meta.loggedKill = true;
-        pushLog(`${enemy.name} 처치! (+${state.goldBonusPerKill}G 보너스)`);
-      }
-    }
-
-    function renderBossHp() {
-      const boss = enemies[0];
-      const pct = Math.max(0, (boss.hp / boss.maxHp) * 100);
-      document.getElementById('boss-hp-bar').style.width = `${pct}%`;
-      document.getElementById('boss-hp-text').textContent =
-        `보스 HP: ${Math.round(boss.hp).toLocaleString()} / ${boss.maxHp.toLocaleString()} (${pct.toFixed(2)}%)`;
-    }
-
-    function renderUI() {
-      const buffs = prog.getHeroBuffs(state);
-      document.getElementById('wave-label').textContent = `Wave ${state.wave} / 100`;
-      document.getElementById('recipe-stacks-label').textContent =
-        ` | 골드 +${buffs.goldBonusPerKill}G (${state.recipeStacks.gold}/3)` +
-        ` | 공속 +${Math.round(buffs.atkSpeedBonus * 100)}% (${state.recipeStacks.atkSpeed}/5)` +
-        ` | 보유 유닛: ${state.units.length}`;
-
-      document.getElementById('hero-status').textContent =
-        `장착: ${buffs.equippedHero || '없음'} | 50W 성장률: ${(buffs.growth * 100).toFixed(1)}%` +
-        ` | 피해증폭: ${buffs.damageAmp.toFixed(2)}x | 크리오라: +${(buffs.critAura * 100).toFixed(0)}%` +
-        ` | 패시브: 공격 시 1% 확률 10배 전체공격`;
-
-      const listEl = document.getElementById('hero-recipe-list');
-      listEl.innerHTML = '';
-
-      for (const [heroKey, spec] of Object.entries(prog.CONFIG.hero.baseSpecs)) {
-        const recipe = state.heroRecipes[heroKey] || [];
-        const unlocked = Boolean(state.unlockedHeroes[heroKey]);
-        const equipped = state.equippedHero === heroKey;
-
-        const card = document.createElement('div');
-        card.className = 'card';
-
-        const reqText = recipe.map((r) => `T${r.tier} ${ROLE_LABEL[r.role] || r.role}`).join(' + ');
-        card.innerHTML = `<strong>${spec.name}</strong><div class="muted">재료: ${reqText}</div>`;
-
-        const btn = document.createElement('button');
-        if (!unlocked) {
-          btn.textContent = '조합/해금';
-          btn.onclick = () => {
-            const res = prog.craftHero(state, heroKey);
-            pushLog(res.ok ? `${spec.name} 해금 완료` : `조합 실패 (${res.reason})`);
-            renderUI();
-          };
-        } else if (equipped) {
-          btn.textContent = '장착 중';
-          btn.disabled = true;
-        } else {
-          btn.textContent = '장착하기';
-          btn.onclick = () => {
-            const res = prog.equipHero(state, heroKey);
-            pushLog(res.ok ? `${spec.name} 장착` : `장착 실패 (${res.reason})`);
-            renderUI();
-          };
+        const UNITS = [];
+        for (const t of TIERS) {
+            ROLE_DEFS.forEach((r, idx) => {
+                UNITS.push({
+                    id: `t${t.tier}_${r.key}`,
+                    tier: t.tier, tierName: t.name, color: t.color,
+                    role: r.key, roleLabel: r.label, icon: r.icon,
+                    name: UNIT_NAMES[t.tier][idx],
+                    baseDmg: Math.round(t.dmg * r.rate),
+                    range: r.range + t.tier * 6,
+                    aspd: Number((r.aspd + t.tier * 0.045).toFixed(2)),
+                    splash: r.key === 'aoe' ? 46 + t.tier * 4 : 0,
+                    slow: r.key === 'cc' ? Math.min(0.65, 0.14 + t.tier * 0.042) : 0,
+                    stunChance: r.key === 'cc' ? Math.min(0.45, 0.06 + t.tier * 0.035) : 0,
+                    shred: r.key === 'support' ? Math.min(0.65, 0.04 + t.tier * 0.048) : 0,
+                    atkBuff: r.key === 'support' ? 0.025 + t.tier * 0.022 : 0
+                });
+            });
         }
-        card.appendChild(btn);
-        listEl.appendChild(card);
-      }
 
-      renderBossHp();
-    }
+        // --- 승급 · 융합 · 영웅 3종 시스템 ---
+        const TD_PROGRESSION_SYSTEM = (() => {
+            const STORAGE_KEY = 'ether_rd_progression_v1';
+            const ROLES = ['single', 'aoe', 'cc', 'support'];
+            const HERO_SPECS = {
+                hero1_amp: {
+                    id: 'hero1_amp',
+                    name: '영웅 1 (증폭·광역)',
+                    tiers: [3, 4, 5],
+                    startTier: 3,
+                    endT10Multiplier: 1.0,
+                    passive: { type: 'damageAmp', min: 1.0, max: 2.0 }
+                },
+                hero2_crit: {
+                    id: 'hero2_crit',
+                    name: '영웅 2 (크리·광역)',
+                    tiers: [4, 5, 6],
+                    startTier: 3,
+                    endT10Multiplier: 1.0,
+                    passive: { type: 'critChance', min: 0.2, max: 0.5 }
+                },
+                hero3_bossAoe: {
+                    id: 'hero3_bossAoe',
+                    name: '영웅 3 (광역 보스)',
+                    tiers: [5, 6, 7],
+                    startTier: 6,
+                    endT10Multiplier: 2.0,
+                    passive: null
+                }
+            };
+            const PROMOTE_RATES = { 1:0.9, 2:0.85, 3:0.8, 4:0.72, 5:0.62, 6:0.5, 7:0.38, 8:0.26, 9:0.16 };
 
-    function runAttacks(count) {
-      const buffs = prog.getHeroBuffs(state);
-      let procs = 0;
-      let totalProcDmg = 0;
+            function shuffle(arr) {
+                const a = arr.slice();
+                for (let i = a.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [a[i], a[j]] = [a[j], a[i]];
+                }
+                return a;
+            }
 
-      for (let i = 0; i < count; i++) {
-        const baseHit = Math.round(TIER_ATK_MAP[10] * prog.CONFIG.upgradeMultiplierAtMax * buffs.damageAmp * 0.1);
-        applyDamageToEnemy(enemies[0], baseHit, { isHeroPassiveAoe: false });
+            function generateRecipes() {
+                const ids = ['hero1_amp', 'hero2_crit', 'hero3_bossAoe'];
+                const pool = shuffle(ROLES);
+                const out = {};
+                ids.forEach((id, idx) => {
+                    const spec = HERO_SPECS[id];
+                    const roles = shuffle(ROLES).slice(0, spec.tiers.length);
+                    roles[0] = pool[idx % pool.length];
+                    out[id] = spec.tiers.map((tier, i) => ({ tier, role: roles[i] }));
+                });
+                return out;
+            }
 
-        const proc = prog.rollHeroPassiveAoe(state, TIER_ATK_MAP);
-        if (proc.triggered) {
-          const bossBonus = proc.heroId === 'hero3_bossAoe' ? 1.25 : 1.0;
-          const finalAoe = Math.round(proc.damage * bossBonus);
-          for (const e of enemies) {
-            if (e.hp > 0) applyDamageToEnemy(e, finalAoe, { isHeroPassiveAoe: true, heroId: proc.heroId });
-          }
-          procs++;
-          totalProcDmg += finalAoe;
-          triggerScreenFlash(proc.heroId);
+            function defaultState() {
+                return {
+                    recipeStacks: { gold: 0, atkSpeed: 0 },
+                    heroRecipes: generateRecipes(),
+                    unlockedHeroes: { hero1_amp: false, hero2_crit: false, hero3_bossAoe: false },
+                    equippedHero: null
+                };
+            }
+
+            function load() {
+                const base = defaultState();
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return base;
+                    const p = JSON.parse(raw);
+                    return {
+                        recipeStacks: {
+                            gold: Math.max(0, Math.min(3, Number(p.recipeStacks?.gold) || 0)),
+                            atkSpeed: Math.max(0, Math.min(5, Number(p.recipeStacks?.atkSpeed) || 0))
+                        },
+                        heroRecipes: p.heroRecipes || base.heroRecipes,
+                        unlockedHeroes: { ...base.unlockedHeroes, ...(p.unlockedHeroes || {}) },
+                        equippedHero: HERO_SPECS[p.equippedHero] ? p.equippedHero : null
+                    };
+                } catch {
+                    return base;
+                }
+            }
+
+            function save(s) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {}
+            }
+
+            function getGrowth(w) {
+                if (w < 10) return 0;
+                const p = Math.max(0, Math.min(1, (w - 10) / 40));
+                return Math.pow(p, 1.15);
+            }
+
+            function getBuffs(s, w) {
+                const spec = s.equippedHero ? HERO_SPECS[s.equippedHero] : null;
+                const g = getGrowth(w);
+                let damageAmp = 1.0, critAura = 0.0;
+                if (spec?.passive?.type === 'damageAmp') damageAmp = spec.passive.min + (spec.passive.max - spec.passive.min) * g;
+                if (spec?.passive?.type === 'critChance') critAura = spec.passive.min + (spec.passive.max - spec.passive.min) * g;
+                return {
+                    growth: g,
+                    damageAmp,
+                    critAura,
+                    goldBonusPerKill: (s.recipeStacks.gold || 0) * 1,
+                    atkSpeedBonus: (s.recipeStacks.atkSpeed || 0) * 0.1
+                };
+            }
+
+            function rollPassiveAoe(s, w) {
+                const id = s.equippedHero;
+                if (!id || !s.unlockedHeroes[id]) return null;
+                if (Math.random() >= 0.01) return null;
+                const spec = HERO_SPECS[id];
+                const buffs = getBuffs(s, w);
+                const startUnit = UNITS.find(u => u.tier === spec.startTier);
+                const startAtk = startUnit ? startUnit.baseDmg : 75000;
+                const endAtk = 75000 * spec.endT10Multiplier;
+                const dmg = (startAtk + (endAtk - startAtk) * buffs.growth) * 10 * buffs.damageAmp;
+                return { heroId: id, spec, damage: Math.round(dmg) };
+            }
+
+            return { STORAGE_KEY, HERO_SPECS, PROMOTE_RATES, defaultState, load, save, getGrowth, getBuffs, rollPassiveAoe };
+        })();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const PATH = [{ x:60, y:60 }, { x:660, y:60 }, { x:660, y:400 }, { x:60, y:400 }, { x:60, y:60 }];
+
+        let owned = {}, mobs = [], projectiles = [], ccZones = [], floats = [], damageDealt = {};
+        let claimedAch = new Set();
+        let progState = TD_PROGRESSION_SYSTEM.load();
+        let selectedPromoTier = 1;
+        let flashAlpha = 0, flashColor = '77, 163, 255';
+        let wave = 1, waveTimer = WAVE_DURATION, spawnTimer = 0;
+        let gold = START_GOLD, kills = 0, totalPulls = 0, enhanceLv = 0, enhanceTickets = 0, speedMult = 1, isPaused = false;
+        let gameOver = false, gameWon = false, filterMode = 'all';
+        let lastFrame = performance.now();
+
+        function getEnhanceMult() { return Math.pow(1.28, enhanceLv); }
+        function getEnhanceSpec(lv) {
+            const cost = Math.round(38 * Math.pow(1.58, lv));
+            const successRate = ENH_SUCCESS_RATES[lv] ?? 5;
+            return lv < 5
+                ? { cost, successRate, label: `성공 ${successRate}% · 실패 유지/하락(-1)` }
+                : { cost, successRate, label: `성공 ${successRate}% · 실패 유지/하락/0초기화` };
         }
-      }
 
-      if (procs > 0) {
-        pushLog(`1% 패시브 ${procs}회 발동! 전체공격 누적 ${totalProcDmg.toLocaleString()}`);
-      }
-      renderBossHp();
-    }
-
-    function setWave(nextWave) {
-      state.wave = Math.max(1, Math.min(100, nextWave));
-      prog.saveState(state);
-      renderUI();
-    }
-
-    document.getElementById('btn-wave-prev').onclick = () => setWave(state.wave - 5);
-    document.getElementById('btn-wave-next').onclick = () => setWave(state.wave + 5);
-    document.getElementById('btn-wave-100').onclick = () => {
-      enemies[0].hp = enemies[0].maxHp;
-      setWave(100);
-      pushLog('100웨이브 보스 HP 초기화');
-    };
-    document.getElementById('btn-seed-mats').onclick = () => {
-      const roles = ['dps', 'aoe', 'slow', 'tank', 'support'];
-      for (let t = 2; t <= 7; t++) {
-        for (const role of roles) {
-          state.units.push({ id: `seed_${t}_${role}_${Math.random().toString(36).slice(2, 6)}`, tier: t, role, upgradeLv: 10 });
+        function grantUnit(unitId) {
+            const u = UNITS.find(x => x.id === unitId);
+            if (!u) return '';
+            if (!owned[u.id]) {
+                owned[u.id] = { lv: 1, cd: 0 };
+                return `<span style="color:${u.color}" class="font-black">T${u.tier} ${u.name} 획득</span>`;
+            }
+            owned[u.id].lv++;
+            return `<span style="color:${u.color}" class="font-black">T${u.tier} ${u.name} +Lv.${owned[u.id].lv}</span>`;
         }
-      }
-      prog.saveState(state);
-      pushLog('테스트용 T2~T7 유닛 세트 지급 완료');
-      renderUI();
-    };
-    document.getElementById('btn-reset-save').onclick = () => {
-      localStorage.removeItem(STORAGE_KEY);
-      state = prog.createDefaultState();
-      enemies[0].hp = enemies[0].maxHp;
-      pushLog('세이브 초기화 완료');
-      renderUI();
-    };
-    document.getElementById('btn-attack-1').onclick = () => runAttacks(1);
-    document.getElementById('btn-attack-100').onclick = () => runAttacks(100);
-    document.getElementById('btn-craft-gold').onclick = () => {
-      const res = prog.craftRecipe(state, 'gold');
-      pushLog(res.ok ? `골드 융합 ${res.stack}/3 스택` : `골드 융합 실패 (${res.reason})`);
-      renderUI();
-    };
-    document.getElementById('btn-craft-spd').onclick = () => {
-      const res = prog.craftRecipe(state, 'atkSpeed');
-      pushLog(res.ok ? `공속 융합 ${res.stack}/5 스택` : `공속 융합 실패 (${res.reason})`);
-      renderUI();
-    };
-    document.getElementById('btn-promote-test').onclick = () => {
-      const t3 = state.units.filter((u) => u.tier === 3).slice(0, 3).map((u) => u.id);
-      if (t3.length < 3) return pushLog('T3 유닛이 3기 이상 필요합니다.');
-      const res = prog.promoteThreeUnits(state, t3);
-      pushLog(res.ok ? (res.success ? 'T3 승급 성공 → T4!' : 'T3 승급 실패 (1기 잔류)') : `승급 실패 (${res.reason})`);
-      renderUI();
-    };
 
-    function drawFx() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const boss = enemies[0];
-      const pct = Math.max(0, boss.hp / boss.maxHp);
+        function consumeUnitCopies(unitId, count) {
+            const o = owned[unitId];
+            if (!o || o.lv < count) return false;
+            o.lv -= count;
+            if (o.lv <= 0) delete owned[unitId];
+            return true;
+        }
 
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(36, 40, canvas.width - 72, 24);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(36, 40, (canvas.width - 72) * pct, 24);
+        function promoteSelectedTier() {
+            if (gameOver || gameWon) return;
+            const tier = selectedPromoTier;
+            if (tier >= 10) return;
+            const pool = UNITS.filter(u => u.tier === tier && owned[u.id]);
+            const totalCopies = pool.reduce((sum, u) => sum + owned[u.id].lv, 0);
+            if (totalCopies < 3) {
+                document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">T${tier} 유닛 3개(중복 포함)가 필요합니다.</span>`;
+                return;
+            }
+            let need = 3;
+            let baseRole = pool[0].role;
+            for (const u of pool) {
+                const take = Math.min(need, owned[u.id].lv);
+                consumeUnitCopies(u.id, take);
+                need -= take;
+                if (need <= 0) break;
+            }
+            const rate = TD_PROGRESSION_SYSTEM.PROMOTE_RATES[tier] ?? 0.2;
+            const ok = Math.random() < rate;
+            if (ok) {
+                const nextPool = UNITS.filter(u => u.tier === tier + 1);
+                const pick = nextPool.find(u => u.role === baseRole) || nextPool[0];
+                grantUnit(pick.id);
+                document.getElementById('pull-msg').innerHTML = `✨ T${tier} 승급 성공 → <span style="color:${pick.color}" class="font-black">T${pick.tier} ${pick.name}</span>`;
+            } else {
+                const retPool = UNITS.filter(u => u.tier === tier);
+                const ret = retPool.find(u => u.role === baseRole) || retPool[0];
+                grantUnit(ret.id);
+                document.getElementById('pull-msg').innerHTML = `💥 T${tier} 승급 실패 · <span class="text-amber-300 font-bold">1기 잔류</span>`;
+            }
+            updateUI(); renderUnitList();
+        }
 
-      ctx.fillStyle = '#e8eef8';
-      ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText(`100단 보스 잔여 체력: ${pct.toFixed(2)}% | 장착 영웅: ${state.equippedHero || '없음'}`, 36, 98);
+        function craftFusion(type) {
+            if (gameOver || gameWon) return;
+            if (type === 'gold') {
+                if (progState.recipeStacks.gold >= 3) return;
+                const reqs = ['t6_single', 't4_aoe', 't2_cc'];
+                if (!reqs.every(id => (owned[id]?.lv || 0) >= 1)) {
+                    document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">골드 융합 재료 부족 (T6극딜 + T4광역 + T2슬로우·스턴)</span>`;
+                    return;
+                }
+                reqs.forEach(id => consumeUnitCopies(id, 1));
+                progState.recipeStacks.gold++;
+                TD_PROGRESSION_SYSTEM.save(progState);
+                document.getElementById('pull-msg').innerHTML = `<span class="text-amber-300 font-black">골드 융합 완료 (${progState.recipeStacks.gold}/3 · 킬당 +1G)</span>`;
+            } else {
+                if (progState.recipeStacks.atkSpeed >= 5) return;
+                const t4 = UNITS.find(u => u.tier === 4 && owned[u.id]?.lv >= 1);
+                const t5 = UNITS.find(u => u.tier === 5 && owned[u.id]?.lv >= 1);
+                if (!t4 || !t5) {
+                    document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">공속 융합 재료 부족 (T4 1개 + T5 1개)</span>`;
+                    return;
+                }
+                consumeUnitCopies(t4.id, 1);
+                consumeUnitCopies(t5.id, 1);
+                progState.recipeStacks.atkSpeed++;
+                TD_PROGRESSION_SYSTEM.save(progState);
+                document.getElementById('pull-msg').innerHTML = `<span class="text-sky-300 font-black">공속 융합 완료 (${progState.recipeStacks.atkSpeed}/5 · 공속 +10%)</span>`;
+            }
+            updateUI(); renderUnitList();
+        }
 
-      if (flashAlpha > 0.01) {
-        ctx.fillStyle = `rgba(${flashColor}, ${flashAlpha})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        flashAlpha *= 0.92;
-      }
-      requestAnimationFrame(drawFx);
-    }
+        function craftHero(heroKey) {
+            const spec = TD_PROGRESSION_SYSTEM.HERO_SPECS[heroKey];
+            if (!spec || progState.unlockedHeroes[heroKey]) return;
+            const reqs = progState.heroRecipes[heroKey] || [];
+            const matchedIds = [];
+            const tempCount = {};
+            for (const r of reqs) {
+                const cand = UNITS.find(u => u.tier === r.tier && u.role === r.role && ((owned[u.id]?.lv || 0) - (tempCount[u.id] || 0)) >= 1);
+                if (!cand) {
+                    document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">${spec.name} 재료 부족</span>`;
+                    return;
+                }
+                tempCount[cand.id] = (tempCount[cand.id] || 0) + 1;
+                matchedIds.push(cand.id);
+            }
+            matchedIds.forEach(id => consumeUnitCopies(id, 1));
+            progState.unlockedHeroes[heroKey] = true;
+            if (!progState.equippedHero) progState.equippedHero = heroKey;
+            TD_PROGRESSION_SYSTEM.save(progState);
+            document.getElementById('pull-msg').innerHTML = `👑 <span class="text-yellow-300 font-black">${spec.name} 해금 완료!</span>`;
+            updateUI(); renderUnitList();
+        }
 
-    renderUI();
-    drawFx();
-  </script>
+        function equipHero(heroKey) {
+            if (!progState.unlockedHeroes[heroKey]) return;
+            progState.equippedHero = heroKey;
+            TD_PROGRESSION_SYSTEM.save(progState);
+            updateUI();
+        }
+
+        function tryEnhanceGold() { executeEnhance(false); }
+        function tryEnhanceTicket() {
+            if (enhanceTickets <= 0) return;
+            executeEnhance(true);
+        }
+
+        function executeEnhance(useTicket) {
+            if (gameOver || gameWon || enhanceLv >= MAX_ENHANCE) return;
+            const spec = getEnhanceSpec(enhanceLv);
+            if (useTicket) {
+                enhanceTickets--;
+            } else {
+                if (gold < spec.cost) {
+                    document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">강화 골드 부족! (필요: ${spec.cost}G)</span>`;
+                    return;
+                }
+                gold -= spec.cost;
+            }
+            if (Math.random() * 100 < spec.successRate) {
+                enhanceLv++;
+                floats.push({ x:360, y:210, text:`강화 성공 +${enhanceLv}`, color:'#4ade80', life:1.0 });
+                updateUI(); renderUnitList(); return;
+            }
+            const prev = enhanceLv;
+            if (useTicket) {
+                floats.push({ x:360, y:210, text:'무료권 보호', color:'#34d399', life:1.0 });
+            } else if (prev < 5) {
+                enhanceLv = Math.random() < 0.65 ? prev : Math.max(0, prev - 1);
+            } else {
+                const r = Math.random();
+                if (r < 0.14) enhanceLv = 0;
+                else if (r >= 0.72) enhanceLv = Math.max(0, prev - (Math.random() < 0.7 ? 1 : 2));
+            }
+            updateUI(); renderUnitList();
+        }
+
+        function resetEnhance() {
+            if (gameOver || gameWon || isPaused) return;
+            enhanceLv = 0;
+            updateUI(); renderUnitList();
+        }
+
+        function rollTier() {
+            const r = Math.random() * 100;
+            let acc = 0;
+            for (const t of TIERS) { acc += t.prob; if (r < acc) return t.tier; }
+            return 1;
+        }
+
+        function summon(count) {
+            if (gameOver || gameWon) return;
+            const cost = count * PULL_COST;
+            if (gold < cost) {
+                document.getElementById('pull-msg').innerHTML = `<span class="text-rose-400 font-bold">골드 부족! (필요: ${cost}G)</span>`;
+                return;
+            }
+            gold -= cost;
+            let bestUnit = null, bestMsg = '';
+            for (let i = 0; i < count; i++) {
+                totalPulls++;
+                const tier = rollTier();
+                const pool = UNITS.filter(u => u.tier === tier);
+                const u = pool[Math.floor(Math.random() * pool.length)];
+                if (!owned[u.id]) {
+                    owned[u.id] = { lv: 1, cd: 0 };
+                    bestMsg = `<span style="color:${u.color}" class="font-black">[NEW ${u.tier}등급] ${u.name} (${u.roleLabel})</span>`;
+                } else {
+                    owned[u.id].lv++;
+                    bestMsg = `<span style="color:${u.color}" class="font-black">[+Lv.${owned[u.id].lv}] ${u.name}</span>`;
+                }
+                if (!bestUnit || u.tier >= bestUnit.tier) bestUnit = u;
+            }
+            document.getElementById('pull-msg').innerHTML = count >= 100
+                ? `🎰 100연 완료! 최고 <span style="color:${bestUnit.color}" class="font-black">T${bestUnit.tier} ${bestUnit.name}</span>`
+                : bestMsg;
+            updateUI(); renderUnitList();
+        }
+
+        function checkAchievements() {
+            let unitGranted = false;
+            for (const a of ACHIEVEMENTS) {
+                if (!claimedAch.has(a.id) && kills >= a.kills) {
+                    claimedAch.add(a.id);
+                    gold += a.reward;
+                    if (a.enhTickets) enhanceTickets += a.enhTickets;
+                    const unitMsg = a.unitId ? ` + ${grantUnit(a.unitId)}` : '';
+                    if (a.unitId) unitGranted = true;
+                    document.getElementById('pull-msg').innerHTML = `🏆 업적 달성! <span class="text-amber-300 font-black">[${a.title}] +${a.reward}G${unitMsg}</span>`;
+                }
+            }
+            if (unitGranted) renderUnitList();
+        }
+
+        function getMobStats(w, isBoss, isElite) {
+            let hp = 60 * Math.pow(1.12, Math.min(w, 35))
+                   * Math.pow(1.133, Math.max(0, Math.min(w, 75) - 35))
+                   * Math.pow(1.155, Math.max(0, w - 75));
+            let armor = w >= 65 ? Math.min(0.78, (w - 64) * 0.0155) : 0;
+            if (isElite) { hp *= 3.4; armor = Math.min(0.82, armor + 0.05); }
+            if (isBoss) {
+                hp *= (w === 100 ? 25 : (w === 50 ? 10 : 14.5));
+                armor = w === 100 ? 0.86 : Math.min(0.84, armor + 0.08);
+            }
+            return { hp: Math.floor(hp), maxHp: Math.floor(hp), speed: isBoss ? 56 : isElite ? 74 : 86 + Math.min(55, w * 0.5), armor, reward: isBoss ? 50 : 1, isBoss, isElite };
+        }
+
+        function spawnMob(isBoss = false, isElite = false) {
+            if (mobs.length >= MAX_MOBS && !isBoss) return;
+            const st = getMobStats(wave, isBoss, isElite);
+            mobs.push({ ...st, x:PATH[0].x, y:PATH[0].y, seg:0, slowTimer:0, slowAmt:0, slowTier:0, stunTimer:0, shredTimer:0, shredAmt:0 });
+        }
+
+        function getSupportBuff() {
+            let buff = 0;
+            for (const u of UNITS) {
+                const o = owned[u.id];
+                if (o && u.role === 'support') buff += u.atkBuff * (1 + (o.lv - 1) * 0.12);
+            }
+            return Math.min(1.65, buff);
+        }
+
+        function getTotalAtkMult() {
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            return (1 + getSupportBuff()) * getEnhanceMult() * heroBuffs.damageAmp;
+        }
+
+        function getUnitDamage(u, lv, atkMult) {
+            const dupMult = u.tier >= 10 ? (1 + (lv - 1) * 0.82)
+                          : u.tier >= 9  ? (1 + (lv - 1) * 0.62)
+                          : u.tier >= 8  ? (1 + (lv - 1) * 0.48)
+                          : (1 + (lv - 1) * 0.25);
+            return u.baseDmg * dupMult * atkMult;
+        }
+
+        function dealDamage(m, rawDmg, u) {
+            const ignoreArmor = u.tier >= 10 ? 0.85 : u.tier >= 9 ? 0.65 : u.tier >= 8 ? 0.45 : 0.05;
+            const effArmor = Math.max(0, m.armor - (m.shredTimer > 0 ? m.shredAmt : 0) - ignoreArmor);
+            let dmg = rawDmg * (1 - effArmor);
+            if (m.isBoss) {
+                if (u.tier <= 5) dmg *= 0.22;
+                else if (u.tier === 6) dmg *= 0.45;
+                else if (u.tier === 7) dmg *= 0.72;
+                else dmg *= (u.tier === 10 ? 4.0 : u.tier === 9 ? 2.4 : 1.5);
+            }
+            m.hp -= dmg;
+            damageDealt[u.id] = (damageDealt[u.id] || 0) + dmg;
+            if (u.role === 'support') { m.shredTimer = 2.2; m.shredAmt = Math.max(m.shredAmt, u.shred); }
+        }
+
+        function applyCcMultiSlow(centerMob, u, lv) {
+            const maxTargets = Math.min(MAX_MOBS, (CC_SLOW_TARGETS[u.tier] || 3) + Math.floor((lv - 1) * 0.5));
+            const radius = 95 + u.tier * 12;
+            const candidates = mobs
+                .filter(m => m.hp > 0 && Math.hypot(m.x - centerMob.x, m.y - centerMob.y) <= radius)
+                .sort((a, b) => Math.hypot(a.x - centerMob.x, a.y - centerMob.y) - Math.hypot(b.x - centerMob.x, b.y - centerMob.y))
+                .slice(0, maxTargets);
+            const slowAmt = CC_SLOW_BY_TIER[u.tier] ?? 0.14;
+            for (const m of candidates) {
+                const effSlow = m.isBoss ? slowAmt * 0.55 : slowAmt;
+                if (u.tier > (m.slowTier || 0) || (u.tier === m.slowTier && m.slowTimer <= 0.45)) {
+                    m.slowTier = u.tier; m.slowAmt = effSlow; m.slowTimer = 2.2;
+                } else if (u.tier === m.slowTier) m.slowTimer = Math.max(m.slowTimer, 2.2);
+                if (Math.random() < u.stunChance) m.stunTimer = Math.max(m.stunTimer, m.isBoss ? 0.25 : 0.70);
+            }
+            ccZones.push({ x:centerMob.x, y:centerMob.y, r:Math.min(180, radius * 0.65), color:u.color, life:0.28 });
+        }
+
+        function update(dt) {
+            if (gameOver || gameWon) return;
+
+            waveTimer -= dt;
+            if (waveTimer <= 0) {
+                if (wave < MAX_WAVE) {
+                    wave++; waveTimer = WAVE_DURATION;
+                    gold += 10 + wave * 2;
+                    if (wave % 10 === 0) spawnMob(true, false);
+                    else if (wave % 5 === 0) spawnMob(false, true);
+                } else waveTimer = 0;
+            }
+
+            if (wave <= MAX_WAVE && !(wave === MAX_WAVE && waveTimer === 0)) {
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) { spawnTimer += 0.5; spawnMob(false, false); }
+            }
+
+            for (const m of mobs) {
+                if (m.slowTimer > 0) m.slowTimer -= dt; else { m.slowAmt = 0; m.slowTier = 0; }
+                if (m.shredTimer > 0) m.shredTimer -= dt; else m.shredAmt = 0;
+                if (m.stunTimer > 0) { m.stunTimer -= dt; continue; }
+                const sp = m.speed * (1 - m.slowAmt) * dt;
+                const next = PATH[m.seg + 1], dx = next.x - m.x, dy = next.y - m.y, dist = Math.hypot(dx, dy);
+                if (dist <= sp) { m.x = next.x; m.y = next.y; m.seg = (m.seg + 1) % (PATH.length - 1); }
+                else { m.x += (dx / dist) * sp; m.y += (dy / dist) * sp; }
+            }
+
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            const atkMult = getTotalAtkMult();
+            const spdMult = 1 + heroBuffs.atkSpeedBonus;
+            const ownedIds = Object.keys(owned);
+            ownedIds.forEach((id, idx) => {
+                const u = UNITS.find(x => x.id === id), o = owned[id];
+                o.cd -= dt * spdMult;
+                if (o.cd > 0 || mobs.length === 0) return;
+
+                const col = idx % 8, row = Math.floor(idx / 8);
+                const ux = 135 + col * 64, uy = 125 + row * 52;
+
+                let target = null, bestProg = -1;
+                for (const m of mobs) {
+                    if (m.hp <= 0) continue;
+                    if (Math.hypot(m.x - ux, m.y - uy) > u.range) continue;
+                    const prog = m.seg * 1000 + Math.hypot(m.x - PATH[m.seg].x, m.y - PATH[m.seg].y);
+                    if (prog > bestProg) { bestProg = prog; target = m; }
+                }
+                if (!target) return;
+
+                o.cd = 1 / u.aspd;
+                const critRate = Math.min(1, 0.1 + heroBuffs.critAura);
+                const critMult = Math.random() < critRate ? 1.8 : 1.0;
+                const dmg = getUnitDamage(u, o.lv, atkMult) * critMult;
+                projectiles.push({ x:ux, y:uy, tx:target.x, ty:target.y, color:u.color, life:0.12 });
+
+                if (u.role === 'aoe') {
+                    for (const m of mobs) if (Math.hypot(m.x - target.x, m.y - target.y) <= u.splash) dealDamage(m, dmg, u);
+                } else if (u.role === 'cc') {
+                    dealDamage(target, dmg, u);
+                    applyCcMultiSlow(target, u, o.lv);
+                } else {
+                    dealDamage(target, dmg, u);
+                }
+
+                // 영웅 패시브: 공격 시 1% 확률로 10배 전체공격
+                const proc = TD_PROGRESSION_SYSTEM.rollPassiveAoe(progState, wave);
+                if (proc) {
+                    const bossBonus = proc.heroId === 'hero3_bossAoe' ? 1.25 : 1.0;
+                    const aoeDmg = Math.round(proc.damage * bossBonus);
+                    for (const m of mobs) {
+                        if (m.hp > 0) {
+                            m.hp -= aoeDmg;
+                            damageDealt[u.id] = (damageDealt[u.id] || 0) + aoeDmg;
+                        }
+                    }
+                    flashAlpha = 0.45;
+                    flashColor = proc.heroId === 'hero3_bossAoe' ? '251, 146, 60' : '77, 163, 255';
+                    floats.push({ x:360, y:190, text:`1% 패시브 전체 ${aoeDmg.toLocaleString('ko-KR')}`, color:'#fde047', life:1.0 });
+                }
+            });
+
+            let boss100Dead = false;
+            const killGoldBonus = heroBuffs.goldBonusPerKill;
+            mobs = mobs.filter(m => {
+                if (m.hp <= 0) {
+                    kills++;
+                    const gain = m.reward + killGoldBonus;
+                    gold += gain;
+                    floats.push({ x:m.x, y:m.y - 8, text:`+${gain}G`, color:'#fde047', life:0.65 });
+                    if (m.isBoss && wave === MAX_WAVE) boss100Dead = true;
+                    return false;
+                }
+                return true;
+            });
+
+            checkAchievements();
+            projectiles = projectiles.filter(p => (p.life -= dt) > 0);
+            ccZones = ccZones.filter(z => (z.life -= dt) > 0);
+            floats = floats.filter(f => { f.y -= 28 * dt; return (f.life -= dt) > 0; });
+
+            if (mobs.length >= MAX_MOBS) {
+                gameOver = true;
+                showOverlay('게임 오버', `웨이브 ${wave}/100 · 처치 ${kills}마리 · 총 뽑기 ${totalPulls}회`);
+            } else if (boss100Dead || (wave === MAX_WAVE && waveTimer === 0 && mobs.length === 0)) {
+                gameWon = true;
+                showOverlay('🎉 100웨이브 하드코어 클리어!', `처치 ${kills}마리 · 총 뽑기 ${totalPulls}회`);
+            }
+            updateUI();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 34; ctx.lineJoin = 'round';
+            ctx.beginPath(); PATH.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)); ctx.stroke();
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
+
+            for (const z of ccZones) {
+                ctx.strokeStyle = z.color; ctx.globalAlpha = Math.max(0, z.life / 0.28) * 0.55; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+            }
+
+            const ownedIds = Object.keys(owned);
+            ownedIds.forEach((id, idx) => {
+                const u = UNITS.find(x => x.id === id), o = owned[id];
+                const col = idx % 8, row = Math.floor(idx / 8), x = 135 + col * 64, y = 125 + row * 52;
+                ctx.fillStyle = '#0f172a'; ctx.strokeStyle = u.color; ctx.lineWidth = u.tier >= 8 ? 2.5 : 1.5;
+                ctx.beginPath(); ctx.roundRect(x - 24, y - 20, 48, 40, 8); ctx.fill(); ctx.stroke();
+                ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(u.icon, x, y + 1);
+                ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = u.color; ctx.fillText(`T${u.tier}+${o.lv}`, x, y + 15);
+            });
+
+            for (const p of projectiles) {
+                ctx.strokeStyle = p.color; ctx.globalAlpha = p.life / 0.12; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.tx, p.ty); ctx.stroke(); ctx.globalAlpha = 1;
+            }
+
+            for (const m of mobs) {
+                const r = m.isBoss ? 16 : m.isElite ? 12 : 8;
+                ctx.fillStyle = m.stunTimer > 0 ? '#38bdf8' : m.slowTimer > 0 ? '#67e8f9' : m.isBoss ? '#e11d48' : m.isElite ? '#f97316' : '#ef4444';
+                ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, Math.PI * 2); ctx.fill();
+                if (m.isBoss || m.isElite || m.hp < m.maxHp) {
+                    const bw = m.isBoss ? 36 : 18;
+                    ctx.fillStyle = '#0f172a'; ctx.fillRect(m.x - bw/2, m.y - r - 7, bw, 4);
+                    ctx.fillStyle = m.isBoss ? '#facc15' : '#4ade80'; ctx.fillRect(m.x - bw/2, m.y - r - 7, bw * Math.max(0, m.hp / m.maxHp), 4);
+                }
+            }
+
+            ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+            for (const f of floats) {
+                ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life / 0.65); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
+            }
+
+            if (flashAlpha > 0.01) {
+                ctx.fillStyle = `rgba(${flashColor}, ${flashAlpha})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                flashAlpha *= 0.88;
+            }
+
+            if (isPaused && !gameOver && !gameWon) {
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.font = '900 28px "Noto Sans KR", sans-serif';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText('일시정지 중 (뽑기·강화 가능)', canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        function loop(now) {
+            const rawDt = Math.min(0.05, (now - lastFrame) / 1000);
+            lastFrame = now;
+            if (!isPaused) update(rawDt * speedMult);
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        function renderHeroPanel(heroBuffs) {
+            const eq = progState.equippedHero;
+            document.getElementById('ui-hero-summary').textContent =
+                `장착: ${eq ? TD_PROGRESSION_SYSTEM.HERO_SPECS[eq].name : '없음'} · 성장 ${(heroBuffs.growth * 100).toFixed(0)}% · 증폭 ${heroBuffs.damageAmp.toFixed(2)}x · 크리 +${Math.round(heroBuffs.critAura * 100)}%`;
+
+            const roleLabel = { single:'극딜', aoe:'광역', cc:'슬로우·스턴', support:'방깎·버프' };
+            document.getElementById('hero-recipe-list').innerHTML = Object.entries(TD_PROGRESSION_SYSTEM.HERO_SPECS).map(([key, spec]) => {
+                const reqText = (progState.heroRecipes[key] || []).map(r => `T${r.tier} ${roleLabel[r.role] || r.role}`).join(' + ');
+                const unlocked = Boolean(progState.unlockedHeroes[key]);
+                const equipped = eq === key;
+                const actionBtn = !unlocked
+                    ? `<button onclick="craftHero('${key}')" class="mt-1 px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-black">조합/해금</button>`
+                    : equipped
+                        ? `<button disabled class="mt-1 px-2.5 py-1 rounded bg-emerald-700 text-white font-bold opacity-80">장착 중</button>`
+                        : `<button onclick="equipHero('${key}')" class="mt-1 px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold">장착하기</button>`;
+                return `<div class="rounded-xl p-2.5 bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between">
+                    <div><div class="font-black text-white">${spec.name}</div><div class="text-[11px] text-slate-400 mt-0.5">${reqText}</div></div>
+                    ${actionBtn}
+                </div>`;
+            }).join('');
+        }
+
+        function renderPromoBar() {
+            const bar = document.getElementById('ui-promo-tier-bar');
+            bar.innerHTML = Array.from({ length: 9 }, (_, i) => i + 1).map(t => {
+                const count = UNITS.filter(u => u.tier === t && owned[u.id]).reduce((s, u) => s + owned[u.id].lv, 0);
+                const active = selectedPromoTier === t;
+                return `<button onclick="selectedPromoTier=${t};renderPromoBar();" class="px-2 py-0.5 rounded border ${active ? 'bg-indigo-500 text-white border-indigo-300 font-black' : 'bg-slate-900 text-slate-300 border-slate-700'}">T${t} (${count})</button>`;
+            }).join('');
+        }
+
+        function updateUI() {
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            document.getElementById('ui-wave').textContent = wave;
+            document.getElementById('ui-timer').textContent = Math.max(0, waveTimer).toFixed(1);
+            document.getElementById('ui-mob-count').textContent = mobs.length;
+            document.getElementById('ui-kills').textContent = kills.toLocaleString('ko-KR');
+            document.getElementById('ui-gold').textContent = gold.toLocaleString('ko-KR');
+            document.getElementById('ui-owned-count').textContent = Object.keys(owned).length;
+            document.getElementById('ui-total-pulls').textContent = totalPulls.toLocaleString('ko-KR');
+            document.getElementById('ui-fusion-status').textContent =
+                `골드 ${progState.recipeStacks.gold}/3 (+${heroBuffs.goldBonusPerKill}G) · 공속 ${progState.recipeStacks.atkSpeed}/5 (+${Math.round(heroBuffs.atkSpeedBonus * 100)}%)`;
+            document.getElementById('ui-buff-status').textContent =
+                `서포트 +${Math.round(getSupportBuff() * 100)}% · 강화 ${getEnhanceMult().toFixed(2)}x`;
+
+            const goldBtn = document.getElementById('btn-enhance-gold');
+            const ticketBtn = document.getElementById('btn-enhance-ticket');
+            document.getElementById('ui-enh-lv').textContent = `+${enhanceLv}강 (${getEnhanceMult().toFixed(2)}x)`;
+            document.getElementById('ui-enh-tickets').textContent = `무료권 ${enhanceTickets}장`;
+            const hintEl = document.getElementById('ui-enh-hint');
+            if (enhanceLv >= MAX_ENHANCE) {
+                document.getElementById('ui-enh-chance').textContent = '최대 강화 달성!';
+                goldBtn.disabled = true; goldBtn.textContent = 'MAX (+10)';
+                ticketBtn.disabled = true; ticketBtn.innerHTML = '무료권 (0장)';
+                if (hintEl) hintEl.textContent = '최대 강화(+10강) 도달 · 기하급수 배율 적용 중';
+            } else {
+                const spec = getEnhanceSpec(enhanceLv);
+                document.getElementById('ui-enh-chance').textContent = spec.label;
+                goldBtn.disabled = false;
+                goldBtn.innerHTML = `일반 강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
+                ticketBtn.disabled = enhanceTickets <= 0;
+                ticketBtn.innerHTML = `무료권 강화 (<span id="ui-enh-ticket-btn-cnt">${enhanceTickets}</span>장)`;
+            }
+            renderHeroPanel(heroBuffs);
+            renderPromoBar();
+        }
+
+        function renderUnitList() {
+            const box = document.getElementById('unit-list');
+            const atkMult = getTotalAtkMult();
+            const list = [...UNITS].sort((a, b) => b.tier - a.tier).filter(u => filterMode === 'all' || owned[u.id]);
+            box.innerHTML = list.map(u => {
+                const o = owned[u.id], lv = o ? o.lv : 0;
+                const dmg = o ? Math.floor(getUnitDamage(u, lv, atkMult)) : u.baseDmg;
+                const extra = u.role === 'cc' ? ` · 슬로우 ${CC_SLOW_TARGETS[u.tier]}마리` : '';
+                return `<div class="rounded-xl p-2 border flex items-center justify-between text-xs ${o ? 'bg-slate-900/90' : 'bg-slate-950/50 opacity-45'} ${u.tier===10 && o ? 'tier-10-glow' : ''}" style="border-color:${o ? u.color : '#1e293b'}">
+                    <div class="flex items-center gap-2 min-w-0"><span class="text-base">${u.icon}</span><div class="truncate"><div class="font-bold truncate" style="color:${u.color}">T${u.tier} ${u.name}</div><div class="text-[10px] text-slate-400">${u.roleLabel} · 공 ${dmg.toLocaleString('ko-KR')}${extra}</div></div></div>
+                    <div class="font-black text-right shrink-0 ml-2 ${o ? 'text-white' : 'text-slate-600'}">${o ? `Lv.${lv}` : '미보유'}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAchievements() {
+            document.getElementById('ach-list').innerHTML = ACHIEVEMENTS.map(a => {
+                const done = claimedAch.has(a.id);
+                const u = a.unitId ? UNITS.find(x => x.id === a.unitId) : null;
+                const parts = [`+${a.reward}G`];
+                if (u) parts.push(`<span style="color:${u.color}">T${u.tier} ${u.name}</span>`);
+                if (a.enhTickets) parts.push(`<span class="text-emerald-300">무료권 ${a.enhTickets}장</span>`);
+                return `<div class="flex items-center justify-between px-3 py-2 rounded-xl border ${done ? 'bg-amber-950/35 border-amber-500/40' : 'bg-slate-900/70 border-slate-800'}">
+                    <div><div class="font-bold ${done ? 'text-amber-300' : 'text-white'}">${a.title}</div><div class="text-[10px] text-slate-400">누적 ${a.kills.toLocaleString('ko-KR')}마리 처치</div></div>
+                    <div class="font-black text-right ${done ? 'text-emerald-400' : 'text-amber-300'}">${done ? '완료 ✓' : parts.join(' · ')}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderDamageBoard() {
+            const box = document.getElementById('dmg-board');
+            const totalLabel = document.getElementById('dmg-total-label');
+            const entries = Object.entries(damageDealt)
+                .map(([id, dmg]) => ({ u: UNITS.find(x => x.id === id), dmg }))
+                .filter(x => x.u && x.dmg > 0)
+                .sort((a, b) => b.dmg - a.dmg);
+            const total = entries.reduce((sum, x) => sum + x.dmg, 0);
+            totalLabel.textContent = total > 0 ? `총 ${Math.floor(total).toLocaleString('ko-KR')}` : '';
+            if (!entries.length) { box.innerHTML = `<div class="text-slate-400 text-center py-3">기록된 딜량이 없습니다.</div>`; return; }
+            const top = entries[0].dmg || 1;
+            box.innerHTML = entries.map((x, i) => {
+                const pct = ((x.dmg / total) * 100).toFixed(1);
+                const barW = Math.max(4, Math.round((x.dmg / top) * 100));
+                return `<div class="space-y-0.5"><div class="flex justify-between items-center"><span class="font-bold truncate" style="color:${x.u.color}">#${i + 1} T${x.u.tier} ${x.u.name}</span><span class="font-mono text-white shrink-0 ml-2">${Math.floor(x.dmg).toLocaleString('ko-KR')} (${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full" style="width:${barW}%; background:${x.u.color}"></div></div></div>`;
+            }).join('');
+        }
+
+        function setFilter(m) {
+            filterMode = m;
+            document.getElementById('flt-all').className = m==='all' ? 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold' : 'px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+            document.getElementById('flt-owned').className = m==='owned' ? 'px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold' : 'px-2 py-0.5 rounded bg-slate-800 text-slate-300';
+            renderUnitList();
+        }
+
+        function togglePause() {
+            if (gameOver || gameWon) return;
+            isPaused = !isPaused;
+            const btn = document.getElementById('btn-pause');
+            btn.innerHTML = isPaused ? '<i class="fa-solid fa-play mr-1"></i>재개' : '<i class="fa-solid fa-pause mr-1"></i>일시정지';
+            btn.className = isPaused ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs' : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs';
+            draw();
+        }
+
+        function toggleSpeed() {
+            speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+            const btn = document.getElementById('btn-speed');
+            btn.textContent = `${speedMult}x`;
+            btn.className = speedMult === 4 ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs'
+                          : speedMult === 2 ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-black text-xs'
+                          : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs';
+        }
+
+        function toggleModal(id) {
+            if (id === 'ach-modal') renderAchievements();
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function showOverlay(t, d) {
+            document.getElementById('overlay-title').textContent = t;
+            document.getElementById('overlay-desc').textContent = d;
+            renderDamageBoard();
+            document.getElementById('overlay').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            owned = {}; mobs = []; projectiles = []; ccZones = []; floats = []; damageDealt = {}; claimedAch.clear();
+            localStorage.removeItem(TD_PROGRESSION_SYSTEM.STORAGE_KEY);
+            progState = TD_PROGRESSION_SYSTEM.defaultState();
+            wave = 1; waveTimer = WAVE_DURATION; spawnTimer = 0;
+            gold = START_GOLD; kills = 0; totalPulls = 0; enhanceLv = 0; enhanceTickets = 0; speedMult = 1; isPaused = false;
+            const pBtn = document.getElementById('btn-pause');
+            if (pBtn) { pBtn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i>일시정지'; pBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs'; }
+            const btn = document.getElementById('btn-speed'); btn.textContent = '1x'; btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs';
+            document.getElementById('overlay').classList.add('hidden');
+            updateUI(); renderUnitList();
+        }
+
+        document.getElementById('prob-table').innerHTML = TIERS.map(t =>
+            `<div class="flex justify-between py-1 px-2 rounded bg-slate-900/70"><span style="color:${t.color}" class="font-bold">T${t.tier} ${t.name}</span><span class="text-white font-mono">${t.prob.toFixed(2)}%</span></div>`
+        ).join('');
+
+        updateUI(); renderUnitList(); requestAnimationFrame(loop);
+    </script>
 </body>
 </html>
