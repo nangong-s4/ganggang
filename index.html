@@ -26,7 +26,7 @@
                 </div>
                 <div>
                     <div class="font-black text-white leading-none">에테르 RD · 하드코어</div>
-                    <div class="text-[10px] text-rose-400 mt-0.5">10s/웨이브 · 영웅 50W 만렙 · 패시브 1% 10x</div>
+                    <div class="text-[10px] text-rose-400 mt-0.5">10s/웨이브 · 영웅3 1% 본인딜 10배 주변광역</div>
                 </div>
             </div>
 
@@ -138,7 +138,7 @@
             <div class="glass rounded-2xl p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="font-black text-white">
-                        <i class="fa-solid fa-crown text-yellow-400 mr-1"></i>영웅 3종 (10→50W 만렙 · 공격 시 1% 10배 전체공격)
+                        <i class="fa-solid fa-crown text-yellow-400 mr-1"></i>영웅 3종
                     </div>
                     <div id="ui-hero-summary" class="text-emerald-300 font-bold">장착: 없음</div>
                 </div>
@@ -279,27 +279,21 @@
             const HERO_SPECS = {
                 hero1_amp: {
                     id: 'hero1_amp',
-                    name: '영웅 1 (증폭·광역)',
-                    tiers: [3, 4, 5],
-                    startTier: 3,
-                    endT10Multiplier: 1.0,
-                    passive: { type: 'damageAmp', min: 1.0, max: 2.0 }
+                    name: '영웅 1 (피해 증폭 2배)',
+                    desc: '장착 시 전체 피해 2.0x',
+                    tiers: [3, 4, 5]
                 },
                 hero2_crit: {
                     id: 'hero2_crit',
-                    name: '영웅 2 (크리·광역)',
-                    tiers: [4, 5, 6],
-                    startTier: 3,
-                    endT10Multiplier: 1.0,
-                    passive: { type: 'critChance', min: 0.2, max: 0.5 }
+                    name: '영웅 2 (크리 확률 +50%)',
+                    desc: '장착 시 크리 확률 +50%',
+                    tiers: [4, 5, 6]
                 },
                 hero3_bossAoe: {
                     id: 'hero3_bossAoe',
-                    name: '영웅 3 (광역 보스)',
-                    tiers: [5, 6, 7],
-                    startTier: 6,
-                    endT10Multiplier: 2.0,
-                    passive: null
+                    name: '영웅 3 (본인 딜 10배·1%)',
+                    desc: '공격 시 1% 확률로 본인 딜 10배 주변광역',
+                    tiers: [5, 6, 7]
                 }
             };
             const PROMOTE_RATES = { 1:0.9, 2:0.85, 3:0.8, 4:0.72, 5:0.62, 6:0.5, 7:0.38, 8:0.26, 9:0.16 };
@@ -359,52 +353,29 @@
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {}
             }
 
-            function getGrowth(w) {
-                if (w < 10) return 0;
-                const p = Math.max(0, Math.min(1, (w - 10) / 40));
-                return Math.pow(p, 1.15);
-            }
-
-            function getBuffs(s, w) {
-                const spec = s.equippedHero ? HERO_SPECS[s.equippedHero] : null;
-                const g = getGrowth(w);
-                let damageAmp = 1.0, critAura = 0.0;
-                if (spec?.passive?.type === 'damageAmp') damageAmp = spec.passive.min + (spec.passive.max - spec.passive.min) * g;
-                if (spec?.passive?.type === 'critChance') critAura = spec.passive.min + (spec.passive.max - spec.passive.min) * g;
+            function getBuffs(s) {
+                const eq = s.equippedHero;
+                const unlocked = eq && s.unlockedHeroes[eq];
                 return {
-                    growth: g,
-                    damageAmp,
-                    critAura,
+                    damageAmp: unlocked && eq === 'hero1_amp' ? 2.0 : 1.0,
+                    critAura: unlocked && eq === 'hero2_crit' ? 0.5 : 0.0,
+                    hero3Proc: Boolean(unlocked && eq === 'hero3_bossAoe'),
                     goldBonusPerKill: (s.recipeStacks.gold || 0) * 1,
                     atkSpeedBonus: (s.recipeStacks.atkSpeed || 0) * 0.1
                 };
             }
 
-            function rollPassiveAoe(s, w) {
-                const id = s.equippedHero;
-                if (!id || !s.unlockedHeroes[id]) return null;
-                if (Math.random() >= 0.01) return null;
-                const spec = HERO_SPECS[id];
-                const buffs = getBuffs(s, w);
-                const startUnit = UNITS.find(u => u.tier === spec.startTier);
-                const startAtk = startUnit ? startUnit.baseDmg : 75000;
-                const endAtk = 75000 * spec.endT10Multiplier;
-                const dmg = (startAtk + (endAtk - startAtk) * buffs.growth) * 10 * buffs.damageAmp;
-                return { heroId: id, spec, damage: Math.round(dmg) };
-            }
-
-            return { STORAGE_KEY, HERO_SPECS, PROMOTE_RATES, defaultState, load, save, getGrowth, getBuffs, rollPassiveAoe };
+            return { STORAGE_KEY, HERO_SPECS, PROMOTE_RATES, defaultState, load, save, getBuffs };
         })();
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const PATH = [{ x:60, y:60 }, { x:660, y:60 }, { x:660, y:400 }, { x:60, y:400 }, { x:60, y:60 }];
 
-        let owned = {}, mobs = [], projectiles = [], ccZones = [], floats = [], damageDealt = {};
+        let owned = {}, mobs = [], projectiles = [], ccZones = [], aoeZones = [], floats = [], damageDealt = {};
         let claimedAch = new Set();
         let progState = TD_PROGRESSION_SYSTEM.load();
         let selectedPromoTier = 1;
-        let flashAlpha = 0, flashColor = '77, 163, 255';
         let wave = 1, waveTimer = WAVE_DURATION, spawnTimer = 0;
         let gold = START_GOLD, kills = 0, totalPulls = 0, enhanceLv = 0, enhanceTickets = 0, speedMult = 1, isPaused = false;
         let gameOver = false, gameWon = false, filterMode = 'all';
@@ -449,7 +420,7 @@
                 return;
             }
             let need = 3;
-            let baseRole = pool[0].role;
+            const baseRole = pool[0].role;
             for (const u of pool) {
                 const take = Math.min(need, owned[u.id].lv);
                 consumeUnitCopies(u.id, take);
@@ -654,7 +625,7 @@
         }
 
         function getTotalAtkMult() {
-            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState);
             return (1 + getSupportBuff()) * getEnhanceMult() * heroBuffs.damageAmp;
         }
 
@@ -679,6 +650,7 @@
             m.hp -= dmg;
             damageDealt[u.id] = (damageDealt[u.id] || 0) + dmg;
             if (u.role === 'support') { m.shredTimer = 2.2; m.shredAmt = Math.max(m.shredAmt, u.shred); }
+            return dmg;
         }
 
         function applyCcMultiSlow(centerMob, u, lv) {
@@ -727,7 +699,7 @@
                 else { m.x += (dx / dist) * sp; m.y += (dy / dist) * sp; }
             }
 
-            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState);
             const atkMult = getTotalAtkMult();
             const spdMult = 1 + heroBuffs.atkSpeedBonus;
             const ownedIds = Object.keys(owned);
@@ -754,29 +726,33 @@
                 const dmg = getUnitDamage(u, o.lv, atkMult) * critMult;
                 projectiles.push({ x:ux, y:uy, tx:target.x, ty:target.y, color:u.color, life:0.12 });
 
+                let appliedDmg = dmg;
                 if (u.role === 'aoe') {
                     for (const m of mobs) if (Math.hypot(m.x - target.x, m.y - target.y) <= u.splash) dealDamage(m, dmg, u);
                 } else if (u.role === 'cc') {
-                    dealDamage(target, dmg, u);
+                    appliedDmg = dealDamage(target, dmg, u);
                     applyCcMultiSlow(target, u, o.lv);
                 } else {
-                    dealDamage(target, dmg, u);
+                    appliedDmg = dealDamage(target, dmg, u);
                 }
 
-                // 영웅 패시브: 공격 시 1% 확률로 10배 전체공격
-                const proc = TD_PROGRESSION_SYSTEM.rollPassiveAoe(progState, wave);
-                if (proc) {
-                    const bossBonus = proc.heroId === 'hero3_bossAoe' ? 1.25 : 1.0;
-                    const aoeDmg = Math.round(proc.damage * bossBonus);
+                // 영웅 3 패시브: 공격 시 1% 확률로 공격한 유닛 본인 딜의 10배 주변광역
+                if (heroBuffs.hero3Proc && Math.random() < 0.01) {
+                    const procRadius = 115 + u.tier * 8;
+                    const procRawDmg = Math.max(dmg, appliedDmg) * 10;
                     for (const m of mobs) {
-                        if (m.hp > 0) {
-                            m.hp -= aoeDmg;
-                            damageDealt[u.id] = (damageDealt[u.id] || 0) + aoeDmg;
+                        if (m.hp > 0 && Math.hypot(m.x - target.x, m.y - target.y) <= procRadius) {
+                            dealDamage(m, procRawDmg, u);
                         }
                     }
-                    flashAlpha = 0.45;
-                    flashColor = proc.heroId === 'hero3_bossAoe' ? '251, 146, 60' : '77, 163, 255';
-                    floats.push({ x:360, y:190, text:`1% 패시브 전체 ${aoeDmg.toLocaleString('ko-KR')}`, color:'#fde047', life:1.0 });
+                    aoeZones.push({ x:target.x, y:target.y, r:procRadius, color:'#f97316', life:0.35 });
+                    floats.push({
+                        x:target.x,
+                        y:target.y - 18,
+                        text:`T${u.tier} 10배 광역! ${Math.round(procRawDmg).toLocaleString('ko-KR')}`,
+                        color:'#fde047',
+                        life:0.95
+                    });
                 }
             });
 
@@ -797,6 +773,7 @@
             checkAchievements();
             projectiles = projectiles.filter(p => (p.life -= dt) > 0);
             ccZones = ccZones.filter(z => (z.life -= dt) > 0);
+            aoeZones = aoeZones.filter(z => (z.life -= dt) > 0);
             floats = floats.filter(f => { f.y -= 28 * dt; return (f.life -= dt) > 0; });
 
             if (mobs.length >= MAX_MOBS) {
@@ -818,6 +795,16 @@
             for (const z of ccZones) {
                 ctx.strokeStyle = z.color; ctx.globalAlpha = Math.max(0, z.life / 0.28) * 0.55; ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+            }
+
+            for (const z of aoeZones) {
+                const ratio = Math.max(0, z.life / 0.35);
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.16)';
+                ctx.strokeStyle = z.color;
+                ctx.globalAlpha = ratio;
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.globalAlpha = 1;
             }
 
             const ownedIds = Object.keys(owned);
@@ -851,12 +838,6 @@
                 ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life / 0.65); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
             }
 
-            if (flashAlpha > 0.01) {
-                ctx.fillStyle = `rgba(${flashColor}, ${flashAlpha})`;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                flashAlpha *= 0.88;
-            }
-
             if (isPaused && !gameOver && !gameWon) {
                 ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -877,7 +858,7 @@
         function renderHeroPanel(heroBuffs) {
             const eq = progState.equippedHero;
             document.getElementById('ui-hero-summary').textContent =
-                `장착: ${eq ? TD_PROGRESSION_SYSTEM.HERO_SPECS[eq].name : '없음'} · 성장 ${(heroBuffs.growth * 100).toFixed(0)}% · 증폭 ${heroBuffs.damageAmp.toFixed(2)}x · 크리 +${Math.round(heroBuffs.critAura * 100)}%`;
+                `장착: ${eq ? TD_PROGRESSION_SYSTEM.HERO_SPECS[eq].name : '없음'} · 증폭 ${heroBuffs.damageAmp.toFixed(1)}x · 크리 +${Math.round(heroBuffs.critAura * 100)}%`;
 
             const roleLabel = { single:'극딜', aoe:'광역', cc:'슬로우·스턴', support:'방깎·버프' };
             document.getElementById('hero-recipe-list').innerHTML = Object.entries(TD_PROGRESSION_SYSTEM.HERO_SPECS).map(([key, spec]) => {
@@ -890,7 +871,11 @@
                         ? `<button disabled class="mt-1 px-2.5 py-1 rounded bg-emerald-700 text-white font-bold opacity-80">장착 중</button>`
                         : `<button onclick="equipHero('${key}')" class="mt-1 px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold">장착하기</button>`;
                 return `<div class="rounded-xl p-2.5 bg-slate-900/90 border border-slate-700/80 flex flex-col justify-between">
-                    <div><div class="font-black text-white">${spec.name}</div><div class="text-[11px] text-slate-400 mt-0.5">${reqText}</div></div>
+                    <div>
+                        <div class="font-black text-white">${spec.name}</div>
+                        <div class="text-[11px] text-amber-300 mt-0.5">${spec.desc}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${reqText}</div>
+                    </div>
                     ${actionBtn}
                 </div>`;
             }).join('');
@@ -906,7 +891,7 @@
         }
 
         function updateUI() {
-            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState, wave);
+            const heroBuffs = TD_PROGRESSION_SYSTEM.getBuffs(progState);
             document.getElementById('ui-wave').textContent = wave;
             document.getElementById('ui-timer').textContent = Math.max(0, waveTimer).toFixed(1);
             document.getElementById('ui-mob-count').textContent = mobs.length;
@@ -1026,7 +1011,7 @@
         }
 
         function resetGame() {
-            owned = {}; mobs = []; projectiles = []; ccZones = []; floats = []; damageDealt = {}; claimedAch.clear();
+            owned = {}; mobs = []; projectiles = []; ccZones = []; aoeZones = []; floats = []; damageDealt = {}; claimedAch.clear();
             localStorage.removeItem(TD_PROGRESSION_SYSTEM.STORAGE_KEY);
             progState = TD_PROGRESSION_SYSTEM.defaultState();
             wave = 1; waveTimer = WAVE_DURATION; spawnTimer = 0;
