@@ -691,16 +691,6 @@
                 goldBtn.textContent = 'MAX (+10)';
                 ticketBtn.disabled = true;
                 ticketBtn.innerHTML = '무료권 (0장)';
-            } else {
-                const spec = getEnhanceSpec(enhanceLv);
-                enhChanceEl.textContent = spec.label;
-                goldBtn.disabled = false;
-                goldBtn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs';
-                goldBtn.innerHTML = `일반 강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
-                ticketBtn.disabled = enhanceTickets <= 0;
-                ticketBtn.innerHTML = `무료권 강화 (<span id="ui-enh-ticket-btn-cnt">${enhanceTickets}</span>장)`;
-            }장)`
-                    : `강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
             }
         }
 
