@@ -662,7 +662,10 @@
 
         function loop(now) {
             const rawDt = Math.min(0.05, (now - lastFrame) / 1000);
-            lastFrame = now; update(rawDt * speedMult); draw(); requestAnimationFrame(loop);
+            lastFrame = now;
+            if (!isPaused) update(rawDt * speedMult);
+            draw();
+            requestAnimationFrame(loop);
         }
 
         function updateUI() {
@@ -684,6 +687,7 @@
 
             enhLvEl.textContent = `+${enhanceLv}강 (${getEnhanceMult().toFixed(2)}x)`;
             enhTicketsEl.textContent = `무료권 ${enhanceTickets}장`;
+            const hintEl = document.getElementById('ui-enh-hint');
             if (enhanceLv >= MAX_ENHANCE) {
                 enhChanceEl.textContent = '최대 강화 달성!';
                 goldBtn.disabled = true;
@@ -691,6 +695,20 @@
                 goldBtn.textContent = 'MAX (+10)';
                 ticketBtn.disabled = true;
                 ticketBtn.innerHTML = '무료권 (0장)';
+                if (hintEl) hintEl.textContent = '최대 강화(+10강) 도달 · 기하급수 배율 적용 중';
+            } else {
+                const spec = getEnhanceSpec(enhanceLv);
+                enhChanceEl.textContent = spec.label;
+                goldBtn.disabled = false;
+                goldBtn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs';
+                goldBtn.innerHTML = `일반 강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
+                ticketBtn.disabled = enhanceTickets <= 0;
+                ticketBtn.innerHTML = `무료권 강화 (<span id="ui-enh-ticket-btn-cnt">${enhanceTickets}</span>장)`;
+                if (hintEl) {
+                    hintEl.textContent = enhanceLv < 5
+                        ? `다음 ${enhanceLv}→${enhanceLv + 1}강 · 비용 ${spec.cost.toLocaleString('ko-KR')}G · 5강 전 하락 최대 -1`
+                        : `다음 ${enhanceLv}→${enhanceLv + 1}강 · 비용 ${spec.cost.toLocaleString('ko-KR')}G · 5강 이상 0강 초기화 주의`;
+                }
             }
         }
 
