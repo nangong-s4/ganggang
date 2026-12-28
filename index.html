@@ -1537,6 +1537,23 @@
             renderAll();
             renderChatMessages(false);
         };
+        // [자동 골드 수급] 1초마다 공격력(또는 전투력)에 비례해 골드 지급
+setInterval(() => {
+  try {
+    // 게임 내 현재 공격력/스탯 변수명에 맞춰 자동 계산
+    const atk = (typeof getStats === 'function' ? getStats().atk : 
+                 typeof state !== 'undefined' && state.atk ? state.atk : 10);
+    
+    // 초당 획득 골드 = 기본 5 + 공격력의 15% (원하는 비율로 0.15 조절 가능)
+    const goldPerSec = Math.max(5, Math.floor(5 + atk * 0.15));
+    
+    if (typeof state !== 'undefined' && typeof state.gold === 'number') {
+      state.gold += goldPerSec;
+      if (typeof updateUI === 'function') updateUI();
+      if (typeof saveState === 'function') saveState();
+    }
+  } catch (e) {}
+}, 1000);
     </script>
 </body>
 </html>
