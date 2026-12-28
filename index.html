@@ -49,6 +49,7 @@
             </div>
 
             <div class="flex items-center gap-1.5">
+                <button id="btn-pause" onclick="togglePause()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs"><i class="fa-solid fa-pause mr-1"></i>일시정지</button>
                 <button id="btn-speed" onclick="toggleSpeed()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs">1x</button>
                 <button onclick="resetGame()" class="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-xs text-white">재시작</button>
             </div>
@@ -81,6 +82,9 @@
                     <button onclick="summon(10)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 active:scale-95 text-white font-black text-sm">
                         10연 뽑기 (50G)
                     </button>
+                    <button onclick="summon(100)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-rose-600 hover:from-fuchsia-500 hover:to-rose-500 active:scale-95 text-white font-black text-sm">
+                        100연 뽑기 (500G)
+                    </button>
                 </div>
                 <div class="text-xs text-slate-400 flex items-center gap-3 flex-wrap">
                     <span>보유: <b id="ui-owned-count" class="text-white">0</b>/40</span>
@@ -101,11 +105,14 @@
                     </div>
                     <div id="ui-enh-hint" class="text-[11px] text-slate-400">기하급수 배율(1.28^강화) · 최대 +10강 · 9→10강 5% · 등급별 광역 슬로우</div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button id="btn-enhance" onclick="tryEnhance()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs">
-                        강화 (<span id="ui-enh-cost">38</span>G)
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-enhance-gold" onclick="tryEnhanceGold()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs">
+                        일반 강화 (<span id="ui-enh-cost">38</span>G)
                     </button>
-                    <button onclick="resetEnhance()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs">
+                    <button id="btn-enhance-ticket" onclick="tryEnhanceTicket()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-black text-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                        무료권 강화 (<span id="ui-enh-ticket-btn-cnt">0</span>장)
+                    </button>
+                    <button onclick="resetEnhance()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs">
                         0 초기화
                     </button>
                 </div>
@@ -248,7 +255,7 @@
         let owned = {}, mobs = [], projectiles = [], ccZones = [], floats = [], damageDealt = {};
         let claimedAch = new Set();
         let wave = 1, waveTimer = WAVE_DURATION, spawnTimer = 0;
-        let gold = START_GOLD, kills = 0, totalPulls = 0, enhanceLv = 0, enhanceTickets = 0, speedMult = 1;
+        let gold = START_GOLD, kills = 0, totalPulls = 0, enhanceLv = 0, enhanceTickets = 0, speedMult = 1, isPaused = false;
         let gameOver = false, gameWon = false, filterMode = 'all';
         let lastFrame = performance.now();
 
@@ -276,11 +283,23 @@
             return `<span style="color:${u.color}" class="font-black">T${u.tier} ${u.name} +Lv.${owned[u.id].lv}</span>`;
         }
 
-        function tryEnhance() {
+        function tryEnhanceGold() {
+            executeEnhance(false);
+        }
+
+        function tryEnhanceTicket() {
+            if (enhanceTickets <= 0) {
+                document.getElementById('pull-msg').innerHTML =
+                    `<span class="text-emerald-400 font-bold">보유한 강화 무료이용권이 없습니다.</span>`;
+                return;
+            }
+            executeEnhance(true);
+        }
+
+        function executeEnhance(useTicket) {
             if (gameOver || gameWon || enhanceLv >= MAX_ENHANCE) return;
             const spec = getEnhanceSpec(enhanceLv);
-            const usedTicket = enhanceTickets > 0;
-            if (usedTicket) {
+            if (useTicket) {
                 enhanceTickets--;
             } else {
                 if (gold < spec.cost) {
@@ -293,7 +312,7 @@
 
             if (Math.random() * 100 < spec.successRate) {
                 enhanceLv++;
-                const tag = usedTicket ? '🎟️ 무료권 ' : '🔥 ';
+                const tag = useTicket ? '🎟️ 무료권 ' : '🔥 ';
                 document.getElementById('pull-msg').innerHTML =
                     `${tag}강화 성공! <span class="text-amber-300 font-black">+${enhanceLv}강 (배율 ${getEnhanceMult().toFixed(2)}x)</span>`;
                 floats.push({ x:360, y:210, text:`강화 성공 +${enhanceLv}`, color:'#4ade80', life:1.0 });
@@ -302,7 +321,7 @@
             }
 
             const prev = enhanceLv;
-            if (usedTicket) {
+            if (useTicket) {
                 document.getElementById('pull-msg').innerHTML =
                     `🎟️ 무료권 실패 · 보호 유지! <span class="text-emerald-300 font-black">+${prev}강</span>`;
                 floats.push({ x:360, y:210, text:'무료권 보호', color:'#34d399', life:1.0 });
@@ -344,7 +363,7 @@
         }
 
         function resetEnhance() {
-            if (gameOver || gameWon) return;
+            if (gameOver || gameWon || isPaused) return;
             enhanceLv = 0;
             document.getElementById('pull-msg').innerHTML = `<span class="text-sky-300 font-bold">전체 공격력 강화가 +0강으로 초기화되었습니다.</span>`;
             updateUI(); renderUnitList();
@@ -381,9 +400,14 @@
                 }
                 if (!bestUnit || u.tier >= bestUnit.tier) bestUnit = u;
             }
-            document.getElementById('pull-msg').innerHTML = bestUnit.tier >= 8
-                ? `🎉🎉 극악 당첨! <span style="color:${bestUnit.color}" class="font-black">${bestUnit.tier}등급 ${bestUnit.name}</span>!!`
-                : bestMsg;
+            if (count >= 100) {
+                document.getElementById('pull-msg').innerHTML =
+                    `🎰 100연 완료! 최고 <span style="color:${bestUnit.color}" class="font-black">T${bestUnit.tier} ${bestUnit.name}</span> (${bestUnit.roleLabel})`;
+            } else {
+                document.getElementById('pull-msg').innerHTML = bestUnit.tier >= 8
+                    ? `🎉🎉 극악 당첨! <span style="color:${bestUnit.color}" class="font-black">${bestUnit.tier}등급 ${bestUnit.name}</span>!!`
+                    : bestMsg;
+            }
             updateUI(); renderUnitList();
         }
 
@@ -406,14 +430,14 @@
         }
 
         function getMobStats(w, isBoss, isElite) {
-            let hp = 56 * Math.pow(1.115, Math.min(w, 35))
-                   * Math.pow(1.125, Math.max(0, Math.min(w, 75) - 35))
-                   * Math.pow(1.145, Math.max(0, w - 75));
-            let armor = w >= 65 ? Math.min(0.76, (w - 64) * 0.015) : 0;
-            if (isElite) { hp *= 3.2; armor = Math.min(0.80, armor + 0.05); }
+            let hp = 60 * Math.pow(1.12, Math.min(w, 35))
+                   * Math.pow(1.133, Math.max(0, Math.min(w, 75) - 35))
+                   * Math.pow(1.155, Math.max(0, w - 75));
+            let armor = w >= 65 ? Math.min(0.78, (w - 64) * 0.0155) : 0;
+            if (isElite) { hp *= 3.4; armor = Math.min(0.82, armor + 0.05); }
             if (isBoss) {
-                hp *= (w === 100 ? 22 : (w === 50 ? 9 : 13));
-                armor = w === 100 ? 0.84 : Math.min(0.82, armor + 0.08);
+                hp *= (w === 100 ? 25 : (w === 50 ? 10 : 14.5));
+                armor = w === 100 ? 0.86 : Math.min(0.84, armor + 0.08);
             }
             return {
                 hp: Math.floor(hp), maxHp: Math.floor(hp),
@@ -627,6 +651,13 @@
             for (const f of floats) {
                 ctx.fillStyle = f.color; ctx.globalAlpha = Math.max(0, f.life / 0.65); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1;
             }
+            if (isPaused && !gameOver && !gameWon) {
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.font = '900 28px "Noto Sans KR", sans-serif';
+                ctx.fillStyle = '#fde047';
+                ctx.fillText('일시정지 중 (뽑기·강화 가능)', canvas.width / 2, canvas.height / 2);
+            }
         }
 
         function loop(now) {
@@ -645,7 +676,8 @@
             document.getElementById('ui-buff-status').textContent =
                 `서포트 +${Math.round(getSupportBuff() * 100)}% · 강화 ${getEnhanceMult().toFixed(2)}x`;
 
-            const enhBtn = document.getElementById('btn-enhance');
+            const goldBtn = document.getElementById('btn-enhance-gold');
+            const ticketBtn = document.getElementById('btn-enhance-ticket');
             const enhLvEl = document.getElementById('ui-enh-lv');
             const enhTicketsEl = document.getElementById('ui-enh-tickets');
             const enhChanceEl = document.getElementById('ui-enh-chance');
@@ -654,18 +686,20 @@
             enhTicketsEl.textContent = `무료권 ${enhanceTickets}장`;
             if (enhanceLv >= MAX_ENHANCE) {
                 enhChanceEl.textContent = '최대 강화 달성!';
-                enhBtn.disabled = true;
-                enhBtn.className = 'px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs cursor-default';
-                enhBtn.textContent = 'MAX (+10)';
+                goldBtn.disabled = true;
+                goldBtn.className = 'px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs cursor-default';
+                goldBtn.textContent = 'MAX (+10)';
+                ticketBtn.disabled = true;
+                ticketBtn.innerHTML = '무료권 (0장)';
             } else {
                 const spec = getEnhanceSpec(enhanceLv);
-                enhChanceEl.textContent = enhanceTickets > 0 ? `${spec.label} · 무료권 보호` : spec.label;
-                enhBtn.disabled = false;
-                enhBtn.className = enhanceTickets > 0
-                    ? 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-black text-xs'
-                    : 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs';
-                enhBtn.innerHTML = enhanceTickets > 0
-                    ? `무료 강화 (남은권 ${enhanceTickets}장)`
+                enhChanceEl.textContent = spec.label;
+                goldBtn.disabled = false;
+                goldBtn.className = 'px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-500 hover:to-amber-400 active:scale-95 text-white font-black text-xs';
+                goldBtn.innerHTML = `일반 강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
+                ticketBtn.disabled = enhanceTickets <= 0;
+                ticketBtn.innerHTML = `무료권 강화 (<span id="ui-enh-ticket-btn-cnt">${enhanceTickets}</span>장)`;
+            }장)`
                     : `강화 (<span id="ui-enh-cost">${spec.cost.toLocaleString('ko-KR')}</span>G)`;
             }
         }
@@ -741,6 +775,19 @@
             renderUnitList();
         }
 
+        function togglePause() {
+            if (gameOver || gameWon) return;
+            isPaused = !isPaused;
+            const btn = document.getElementById('btn-pause');
+            btn.innerHTML = isPaused
+                ? '<i class="fa-solid fa-play mr-1"></i>재개'
+                : '<i class="fa-solid fa-pause mr-1"></i>일시정지';
+            btn.className = isPaused
+                ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs'
+                : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs';
+            draw();
+        }
+
         function toggleSpeed() {
             speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
             const btn = document.getElementById('btn-speed');
@@ -765,7 +812,7 @@
         function resetGame() {
             owned = {}; mobs = []; projectiles = []; ccZones = []; floats = []; damageDealt = {}; claimedAch.clear();
             wave = 1; waveTimer = WAVE_DURATION; spawnTimer = 0;
-            gold = START_GOLD; kills = 0; totalPulls = 0; enhanceLv = 0; enhanceTickets = 0; speedMult = 1;
+            gold = START_GOLD; kills = 0; totalPulls = 0; enhanceLv = 0; enhanceTickets = 0; speedMult = 1; isPaused = false; const pBtn = document.getElementById('btn-pause'); if (pBtn) { pBtn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i>일시정지'; pBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs'; }
             const btn = document.getElementById('btn-speed'); btn.textContent = '1x'; btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-xs';
             document.getElementById('overlay').classList.add('hidden');
             document.getElementById('pull-msg').textContent = '새 게임 시작! 보스 50G · 업적 T8 지급 · 등급별 광역 슬로우';
